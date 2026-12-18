@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor / tooling
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Logs
+*.log
