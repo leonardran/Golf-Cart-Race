@@ -38,6 +38,21 @@ html, body {
 
 #stage canvas { display: block; width: 100%; height: 100%; }
 
+/* A soft vignette over the picture: the corners of the panel fall into shadow
+   and the eye settles on the cart in the middle of them. It is painted over
+   the canvas and never takes a tap meant for the world. */
+#stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 95% at 50% 44%,
+    transparent 58%,
+    rgba(4, 10, 18, 0.32) 100%
+  );
+}
+
 /* Three has no text and no hit-testing, so every control and readout is a DOM
    element sitting over the canvas. The layer itself is transparent to touch —
    only its children take input — otherwise it would swallow every tap meant
@@ -52,6 +67,19 @@ html, body {
 }
 
 #hud > * { pointer-events: auto; }
+
+/* The controls hide and show as one: B, or the eye button at the end of the
+   corner row, takes every control, readout and panel the race puts over the
+   course off the screen, and pressing it again brings them all back. The eye
+   button itself stays — a finger needs a way back — and a card or panel that
+   comes up over the course on its own is not a control, so the pause, the
+   shop, the cabinet and the pickers stay up, and the weather panel and the
+   safety car's card still show when they are called. An inline display a
+   control sets for itself (a map button while the map shows, an item button
+   while none is held) comes back as it was the moment the class is taken off. */
+#hud.controls-hidden > *:not(.controls-toggle):not(.pause-screen):not(.choice-screen):not(.shop-screen):not(.cabinet-screen):not(.weather-panel):not(.safety-popup) {
+  display: none !important;
+}
 
 .hud-button {
   width: 64px;
@@ -68,8 +96,1569 @@ html, body {
 
 .hud-button:active { transform: scale(0.94); }
 
+/* A pill for a named choice, such as a difficulty level. The chosen one fills,
+   so the current level reads at a glance. */
+.hud-choice {
+  min-width: 172px;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--fg);
+  font: 600 17px/1.2 -apple-system, system-ui, sans-serif;
+}
+
+.hud-choice[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.hud-choice:active { transform: scale(0.96); }
+
+.hud-meter {
+  height: 14px;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 16%, transparent);
+  overflow: hidden;
+}
+
+.hud-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4ade80, #22d3ee);
+  transform-origin: left center;
+  transition: transform 0.12s ease;
+}
+
 .hud-text {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--fg);
+}
+
+/* The start screen: the title over the sky, the records, the clubhouse and
+   the trophy cabinet, and the Continue button under them. The menu lies along
+   the bottom on a tall panel and down the right side on a wide one, so the
+   cart turning on its pad keeps the middle of the screen. The layer takes no
+   taps of its own — only the buttons opt in — so a tap round them continues
+   into the setup. */
+.start-menu {
+  position: absolute;
+  inset: 0;
+  color: #141b26;
+  pointer-events: none;
+}
+
+.start-head {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 20px);
+  left: calc(env(safe-area-inset-left) + 20px);
+  right: calc(env(safe-area-inset-right) + 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.start-title {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.4px;
+  color: #141b26;
+}
+
+.start-tagline {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2f4a5e;
+}
+
+.start-best {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #141b26;
+}
+
+.start-best.is-empty {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2f4a5e;
+}
+
+/* The recent races on the start screen: one small time in each pill, so the
+   history reads at a glance without crowding the choices under it. */
+.start-recent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.start-recent-label {
+  align-self: center;
+  margin-right: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2f4a5e;
+}
+
+.start-recent-time {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(250, 248, 240, 0.78);
+  color: #2f4a5e;
+  font: 600 12px/1.5 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.start-dock {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  transform: translateX(-50%);
+  width: min(420px, 92%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+
+/* The way into the race: a gold disc under the card, the play symbol in dark
+   ink so it reads on the gold in either appearance. */
+.start-play {
+  width: 76px;
+  height: 76px;
+  background-color: #f2b21c;
+  background-size: 44%;
+  box-shadow: 0 10px 26px rgba(6, 18, 31, 0.4),
+              inset 0 -3px 0 rgba(120, 74, 0, 0.3);
+  pointer-events: auto;
+}
+
+.start-hint {
+  max-width: 100%;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(250, 248, 240, 0.78);
+  font-size: 13px;
+  font-weight: 600;
+  color: #2f4a5e;
+  text-align: center;
+}
+
+/* A wide panel sets the title top left and the dock down the right side, so
+   the cart keeps the room between the two. */
+@media (min-aspect-ratio: 1/1) {
+  .start-head {
+    right: auto;
+    top: calc(env(safe-area-inset-top) + 16px);
+    align-items: flex-start;
+    max-width: 42%;
+    text-align: left;
+  }
+
+  .start-title { font-size: 27px; }
+  .start-recent { justify-content: flex-start; }
+
+  .start-dock {
+    left: auto;
+    right: calc(env(safe-area-inset-right) + 16px);
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    width: min(310px, 40%);
+    gap: 8px;
+  }
+
+  .choice-row {
+    grid-template-columns: 34px 1fr 16px;
+    gap: 10px;
+    padding: 5px 9px 5px 7px;
+  }
+
+  .choice-visual { width: 34px; height: 34px; }
+  .choice-value { font-size: 15px; }
+  .start-play { width: 62px; height: 62px; }
+}
+
+/* A short panel — a phone on its side — tightens the title so the cart has
+   the room it needs, and drops the recent races below it. */
+@media (max-height: 400px) {
+  .start-head { top: calc(env(safe-area-inset-top) + 10px); }
+  .start-title { font-size: 22px; }
+  .start-tagline { font-size: 12px; }
+  .start-best { margin-top: 2px; font-size: 14px; }
+  .start-recent { display: none; }
+  .choice-row { padding: 4px 8px 4px 6px; }
+  .choice-visual { width: 30px; height: 30px; }
+  .start-play { width: 54px; height: 54px; }
+}
+
+/* A shorter phone — one that only just holds the whole card — tightens the
+   rows a little, so the cart still keeps its room above the choices. */
+@media (max-height: 740px) and (max-aspect-ratio: 1/1) {
+  .choice-row { padding: 4px 9px 4px 7px; }
+  .choice-visual { width: 30px; height: 30px; }
+  .choice-value { font-size: 13px; }
+  .choice-go { width: 14px; height: 14px; }
+  .start-play { width: 60px; height: 60px; }
+  .start-dock { gap: 6px; }
+}
+
+/* A screen of its own for one choice: a card over the dimmed course with
+   every option in it, in the same paper the start menu is made of. Sized for
+   a thumb, and it scrolls when a short panel cannot hold every card. */
+.choice-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, #06121f 62%, transparent);
+  pointer-events: auto;
+}
+
+.choice-screen[hidden] { display: none; }
+
+.choice-panel {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px 14px;
+  border-radius: 22px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.choice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.choice-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #141b26;
+}
+
+.choice-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(11, 18, 28, 0.08);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 50%;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.choice-close:active { transform: scale(0.94); }
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 10px;
+}
+
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: rgba(11, 18, 28, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.choice-card.is-selected {
+  border-color: #b7791f;
+  background: rgba(183, 121, 31, 0.16);
+}
+
+.choice-card:active { transform: scale(0.98); }
+
+/* The chip of a cart or a course card: a larger swatch, so the card reads as
+   the cart looks on the course. */
+.choice-card-chip {
+  display: flex;
+  flex-direction: column;
+  height: 52px;
+  border-radius: 11px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.16);
+}
+
+.choice-card-roof { height: 24%; }
+.choice-card-body { height: 52%; }
+.choice-card-band { height: 24%; }
+
+/* A course's chip: its fairway, with its rough along the bottom. */
+.choice-card-course { justify-content: flex-end; }
+.choice-card-course-band { height: 34%; }
+
+/* A driver's card: a round face of fur, its cap over the brows and its polo
+   at the chin. */
+.choice-card-face {
+  position: relative;
+  height: 52px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.16);
+}
+
+.choice-card-face-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 44%;
+}
+
+.choice-card-face-shirt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+}
+
+.choice-card-name { font-size: 15px; font-weight: 700; color: #141b26; }
+.choice-card-kind { font-size: 12px; font-weight: 600; color: #5d6a7a; }
+
+/* A course card's record: the best time run on that course on this device,
+   in the gold the victory board writes its records in, or a muted line
+   saying there is none yet. */
+.choice-card-best {
+  font: 700 12px/1.3 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #8a5a12;
+}
+
+.choice-card-best.is-empty {
+  font-weight: 600;
+  color: #7a8494;
+}
+
+/* The level cards' bars: three steps rising with the level, the one raced at
+   filled in gold, so a glance says how hard the level is. */
+.choice-card-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  height: 52px;
+  padding: 10px;
+  border-radius: 11px;
+  background: rgba(11, 18, 28, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.12);
+}
+
+.choice-card-bar {
+  width: 7px;
+  border-radius: 3px;
+  background: rgba(11, 18, 28, 0.18);
+}
+
+.choice-card-bar:nth-child(1) { height: 34%; }
+.choice-card-bar:nth-child(2) { height: 62%; }
+.choice-card-bar:nth-child(3) { height: 100%; }
+.choice-card-bar.is-on { background: #c0871a; }
+
+/* The series cards: a single race under a chequered flag, a championship in
+   the cup's gold with its ribbon along the bottom of the chip. */
+.series-chip-single {
+  background-color: #fbf7ec;
+  background-image:
+    linear-gradient(45deg, #141b26 25%, transparent 25%, transparent 75%, #141b26 75%),
+    linear-gradient(45deg, #141b26 25%, transparent 25%, transparent 75%, #141b26 75%);
+  background-position: 0 0, 12px 12px;
+  background-size: 24px 24px;
+}
+
+.series-chip-cup { background: linear-gradient(#ffd86b, #eaa707); }
+
+.series-cup-ribbon {
+  display: block;
+  height: 30%;
+  margin-top: auto;
+  background: #8a5a12;
+}
+
+/* A time attack's chip: the ghost's pale blue with the line it chases in a
+   deeper blue along the bottom. */
+.series-chip-time { background: linear-gradient(#e9f4fd, #b6d6f0); }
+
+.series-time-trail {
+  display: block;
+  height: 30%;
+  margin-top: auto;
+  background: #5b95c9;
+}
+
+/* A free drive's chip: a sunset over the course with the open road's dashed
+   line along the bottom. */
+.series-chip-free { background: linear-gradient(#ffe6bf, #f2a24a); }
+
+.series-free-road {
+  display: block;
+  width: 62%;
+  height: 18%;
+  margin: auto 19% 14%;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #7a4210 0 6px, transparent 6px 12px);
+}
+
+/* The ghost's chip: the pale blue of the best line it chases with the
+   ghost's own blob in the middle, dimmed while the ghost is off. */
+.series-chip-ghost-on { background: linear-gradient(#e9f4fd, #b6d6f0); }
+.series-chip-ghost-off { background: linear-gradient(#efece2, #cfcabb); }
+
+.series-ghost-blob {
+  width: 26px;
+  height: 30px;
+  margin: auto;
+  border-radius: 13px 13px 10px 10px;
+  background: #6ea8dd;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.2);
+}
+
+.series-chip-ghost-off .series-ghost-blob {
+  background: #c7dcee;
+  opacity: 0.55;
+}
+
+.choice-hint {
+  margin-top: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5d6a7a;
+  text-align: center;
+}
+
+/* A short panel's screens tighten their cards, so more of the grid is seen
+   without scrolling. */
+@media (max-height: 430px) {
+  .choice-screen { padding: 10px; }
+  .choice-panel { padding: 12px 12px 10px; border-radius: 18px; }
+  .choice-title { font-size: 16px; }
+  .choice-close { width: 34px; height: 34px; }
+  .choice-card-chip,
+  .choice-card-face,
+  .choice-card-bars { height: 38px; }
+  .choice-hint { margin-top: 8px; }
+}
+
+/* The cart picker: a card over the course, sized for a thumb on a phone. */
+.garage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, #06121f 58%, transparent);
+}
+
+.garage[hidden] { display: none; }
+
+.garage-panel {
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.garage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.garage-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.garage-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--fg) 10%, transparent);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 52%;
+}
+
+.garage-close:active { transform: scale(0.94); }
+
+.garage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.garage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.garage-card.is-selected {
+  border-color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+
+.garage-card:active { transform: scale(0.98); }
+
+.garage-chip {
+  display: block;
+  height: 42px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 18%, transparent);
+}
+
+.garage-chip-band {
+  display: block;
+  height: 34%;
+  margin-top: 66%;
+}
+
+.garage-name { font-size: 14px; font-weight: 600; }
+.garage-kind { font-size: 12px; color: var(--muted); }
+
+/* The time-and-weather panel: smaller pills than the level picker, because it
+   rides along the side of a race rather than sitting on the start screen. */
+.weather-panel {
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+  padding: 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+
+.weather-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.weather-label {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.weather-chip {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--fg);
+  font: 600 14px/1.2 -apple-system, system-ui, sans-serif;
+}
+
+.weather-chip.selected {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.weather-chip:active { transform: scale(0.96); }
+
+.weather-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* The results board: every racer's place and time on a card of the game's own
+   paper. It lies along the bottom edge in either turning of the panel — the
+   races are listed one under the next on a tall one, and along a single bar
+   beside the headline on a wide one, so the podium keeps the room above it. */
+.results-board {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  transform: translateX(-50%);
+  width: min(430px, 92%);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 15px 12px;
+  border-radius: 22px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 18px 48px rgba(6, 18, 31, 0.4);
+  /* The card takes no taps of its own: its buttons opt in, and a tap round
+     them is the world's. */
+  pointer-events: none;
+}
+
+.results-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+/* The medal the player takes home: filled for the win, a pale disc for any
+   other place, so the final placement reads before the words do. */
+.results-badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #dfe4ea;
+  color: #4c5563;
+  font: 800 21px/1 -apple-system, system-ui, sans-serif;
+  box-shadow: inset 0 -3px 0 rgba(11, 18, 28, 0.14);
+}
+
+.results-badge.is-win {
+  background: linear-gradient(#ffd86b, #eaa707);
+  color: #5c3c00;
+}
+
+.results-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.results-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.results-row {
+  display: grid;
+  grid-template-columns: 32px 9px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  font: 600 14px/1.3 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The player's own line, so they find themselves in the pack at a glance. */
+.results-row.is-player {
+  background: color-mix(in srgb, #f0b429 28%, transparent);
+  font-weight: 800;
+}
+
+.results-rank {
+  font-weight: 700;
+  color: #7a8494;
+}
+
+.results-row.is-first .results-rank { color: #b07d05; }
+
+.results-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.22);
+}
+
+.results-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A rival still out on the course when the player crossed the line: the time
+   it was on course for, marked rather than told as its own. */
+.results-time.is-estimate {
+  color: #7a8494;
+  font-weight: 600;
+}
+
+/* The cup's table: the place, the cart's colour, the name, the points paid
+   in and the races run — one more column than a race's line of times. */
+.results-row.is-standings {
+  grid-template-columns: 30px 9px 1fr auto 56px;
+}
+
+.results-points { font-weight: 700; }
+
+.results-races {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7a8494;
+  text-align: right;
+}
+
+/* A time attack's board: the player's own time and the course's best, with
+   the player's own line picked out of the two. */
+.results-row.is-attack { grid-template-columns: 1fr auto; }
+
+.results-actions {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 1px;
+}
+
+.results-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: auto;
+}
+
+.results-action .hud-button {
+  width: 52px;
+  height: 52px;
+  background-color: #e7ebf0;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.14);
+  pointer-events: auto;
+}
+
+.results-action .hud-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: #5d6a7a;
+}
+
+/* A wide panel turns the board into one bar: the headline on the left, the
+   races across the middle and the two ways on at the right, so the bar is a
+   strip along the bottom rather than a card over the podium. */
+@media (min-aspect-ratio: 1/1) {
+  .results-board {
+    width: min(780px, 94%);
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+  }
+
+  .results-head { flex: 0 0 auto; }
+  .results-rows {
+    flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+  .results-row {
+    flex: 0 0 auto;
+    grid-template-columns: auto auto auto auto;
+    gap: 7px;
+  }
+  .results-row.is-standings { grid-template-columns: auto auto auto auto auto; }
+  .results-row.is-attack { grid-template-columns: auto auto; }
+  .results-name { max-width: 96px; }
+  .results-actions { flex: 0 0 auto; margin-top: 0; gap: 18px; }
+}
+
+/* A short panel — a phone on its side — has less room for everything, so the
+   board tightens up and leaves the podium its share of the stage. */
+@media (max-height: 430px) {
+  .results-board { gap: 5px; padding: 8px 12px 9px; border-radius: 18px; }
+  .results-badge { width: 36px; height: 36px; font-size: 17px; }
+  .results-row { font-size: 13px; padding: 2px 5px; }
+  .results-action .hud-button { width: 44px; height: 44px; }
+  .results-action .hud-text { display: none; }
+}
+
+
+/* The safety car's popup: a card that comes up over the course while the
+   marshal's cart is on its way to a cart in trouble, and again when it has
+   set the cart back on its wheels. It pops in, holds for a moment and fades
+   away by itself, and takes no taps — the race behind it is still going on. */
+.safety-popup {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 28%);
+  left: 50%;
+  width: max-content;
+  max-width: min(340px, 86vw);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px 12px 13px;
+  border-radius: 20px;
+  border: 2px solid #f2c230;
+  background: rgba(13, 21, 16, 0.9);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #fffaf0;
+  opacity: 0;
+  transform: translateX(-50%);
+  will-change: transform, opacity;
+}
+
+/* The layer lets its own children take taps, so the card is taken back out
+   of that: it is a notice over the race, not a control in it. */
+#hud > .safety-popup { pointer-events: none; }
+
+.safety-popup-icon {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background-color: #f2c230;
+  background-image: var(--icon-siren);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 58%;
+  box-shadow: 0 0 0 4px rgba(242, 194, 48, 0.22);
+  animation: safety-siren 0.45s ease-in-out infinite alternate;
+}
+
+.safety-popup-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.safety-popup-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #ffd166;
+}
+
+.safety-popup-hint {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #f7eedc;
+}
+
+@keyframes safety-siren {
+  from { opacity: 1; }
+  to { opacity: 0.5; }
+}
+
+/* The pop-in, the hold and the fade out, in one run: the card comes up from
+   a little above, swells, settles and goes out before it is taken down. */
+@keyframes safety-pop-in {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(0.86); }
+  9% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.04); }
+  14% { transform: translateX(-50%) translateY(0) scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.98); }
+}
+
+/* A short panel — a phone on its side — gets a smaller card, so it stays
+   clear of the pedals and the map. */
+@media (max-height: 430px) {
+  .safety-popup {
+    top: calc(env(safe-area-inset-top) + 20%);
+    gap: 9px;
+    padding: 9px 16px 9px 10px;
+    border-radius: 16px;
+  }
+  .safety-popup-icon { width: 34px; height: 34px; }
+  .safety-popup-title { font-size: 15px; }
+  .safety-popup-hint { font-size: 12px; }
+}
+
+/* The pause card: the race frozen behind it, on the paper the choice screen
+   and the results board are drawn on. It takes every tap over the course
+   while it is up, so nothing behind it — the pedals, the buttons in the
+   corners — can be pressed by a thumb that lands while the race is held. */
+.pause-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, #06121f 62%, transparent);
+  pointer-events: auto;
+  /* Over every other layer the race puts on the screen, so the card is never
+     half hidden by a notice or a button of the world behind it. */
+  z-index: 30;
+}
+
+.pause-screen[hidden] { display: none; }
+
+.pause-panel {
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 18px 16px;
+  border-radius: 22px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.pause-title {
+  font: 800 22px/1.2 -apple-system, system-ui, sans-serif;
+  color: #141b26;
+}
+
+.pause-actions {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.pause-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.pause-action .hud-button {
+  width: 56px;
+  height: 56px;
+  background-color: #e7ebf0;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.14);
+  pointer-events: auto;
+}
+
+.pause-action .hud-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5d6a7a;
+}
+
+.pause-hint {
+  font: 500 11px/1.2 -apple-system, system-ui, sans-serif;
+  color: #5d6a7a;
+}
+
+/* A short panel — a phone on its side — gets a smaller card, so its three
+   choices stay clear of the middle of the picture behind it. */
+@media (max-height: 430px) {
+  .pause-panel { gap: 8px; padding: 12px 14px 12px; border-radius: 18px; }
+  .pause-title { font-size: 17px; }
+  .pause-actions { gap: 16px; }
+  .pause-action .hud-button { width: 46px; height: 46px; }
+  .pause-action .hud-text { font-size: 11px; }
+  .pause-hint { display: none; }
+}
+
+/* The style bonus flash in the lower-left corner: a drift filled, a wheelie
+   held long or a ramp landed clean sets it off. It takes no taps, so the
+   world behind keeps its own. */
+#hud > .style-bonus { pointer-events: none; }
+
+.style-flash {
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #ffd166;
+  text-shadow: 0 2px 10px rgba(6, 12, 20, 0.7);
+  pointer-events: none;
+}
+
+/* The sound switch on the start screen: in the corner the menu leaves free —
+   the top right on a tall panel, and the bottom left beside the card on a
+   wide one, where the dock is down the right side. */
+.start-sound {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: calc(env(safe-area-inset-right) + 12px);
+  width: 48px;
+  height: 48px;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .start-sound {
+    top: auto;
+    right: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    left: calc(env(safe-area-inset-left) + 12px);
+  }
+}
+
+
+
+/* The clubhouse on the start screen: the shop's button with the wallet of
+   style points in a gold pill beside it, under the records. On a tall panel
+   they are centred under them like the rest of the head; on a wide one they
+   sit at the left edge under them, and the cart's framing leaves them room. */
+.start-shop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  pointer-events: none;
+}
+
+.start-shop-button {
+  width: 48px;
+  height: 48px;
+  background-color: #fbf4dd;
+  box-shadow: 0 4px 12px rgba(6, 18, 31, 0.24), inset 0 0 0 1px rgba(138, 90, 18, 0.35);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.start-wallet {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.32), 0 3px 10px rgba(6, 18, 31, 0.22);
+}
+
+@media (max-height: 400px) {
+  .start-shop { margin-top: 4px; }
+  .start-shop-button { width: 40px; height: 40px; }
+  .start-wallet { padding: 4px 10px; font-size: 13px; }
+}
+
+/* The clubhouse: the pro shop over a soft green backdrop, a full-screen card
+   the start screen opens. A wooden signboard spans the top with the wallet
+   in a gold pill on its right; under it the shelves of items scroll, two to
+   a row on a phone and three on a wide panel; the Back button sits in the
+   bottom-left corner. It covers every other layer the start screen has, as
+   the pause card is over a race. */
+.shop-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background: radial-gradient(130% 90% at 50% 0%, #dbf0cd 0%, #b9dfa9 46%, #93c988 100%);
+  color: #14261a;
+  pointer-events: auto;
+}
+
+.shop-screen[hidden] { display: none; }
+
+/* The signboard: a plank of wood with its grain along it and its own shadow
+   under it, so it reads as a board hung over the shelves. */
+.shop-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#c08a4a, #95612c 55%, #76491f);
+  box-shadow: 0 6px 0 #573312, 0 14px 28px rgba(16, 40, 20, 0.35),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.shop-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.shop-wallet {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 17px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+/* The shelves: the cards scroll in the room between the signboard and the
+   Back button, so a short panel never runs out of the card. */
+.shop-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: #fbf7ec;
+  color: #141b26;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 8px 18px rgba(16, 44, 20, 0.22);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.shop-card:active { transform: scale(0.98); }
+
+/* The keyboard's highlight on a card, and the green ring of one owned. */
+.shop-card.is-focused { border-color: #b7791f; }
+.shop-card.is-owned { border-color: #2f9e4f; }
+
+/* A card the wallet cannot cover yet: dimmed and unpressable, so it reads as
+   out of reach until the points are banked. */
+.shop-card.is-locked {
+  opacity: 0.55;
+  filter: saturate(0.7);
+}
+
+.shop-card.is-locked:active { transform: none; }
+
+/* A card's preview: the frame the live drawing sits in, in the soft green
+   of the turf, with a 16:9 shape so the drawing never stretches. */
+.shop-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(100% 100% at 50% 28%, #eef8e6, #d4ebc5 62%, #b9dda9);
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.14);
+}
+
+.shop-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The horn's preview: the megaphone badged in gold and pulsing, so the card
+   reads as a tone to be heard rather than a cart to be driven. */
+.shop-horn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(#fff4cf, #ffd96b 65%, #f2b21c);
+  box-shadow: 0 0 0 4px rgba(242, 178, 28, 0.34), inset 0 0 0 1px rgba(120, 74, 0, 0.3);
+  animation: shop-horn-pulse 0.9s ease-in-out infinite alternate;
+}
+
+.shop-horn-symbol {
+  width: 58%;
+  height: 58%;
+  background-image: var(--icon-megaphone);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+@keyframes shop-horn-pulse {
+  from {
+    transform: scale(1);
+    box-shadow: 0 0 0 4px rgba(242, 178, 28, 0.34), inset 0 0 0 1px rgba(120, 74, 0, 0.3);
+  }
+  to {
+    transform: scale(1.07);
+    box-shadow: 0 0 0 12px rgba(242, 178, 28, 0.08), inset 0 0 0 1px rgba(120, 74, 0, 0.3);
+  }
+}
+
+.shop-name {
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  color: #141b26;
+}
+
+/* The price tag: gold with the points before the item is owned, and green
+   with a tick once it is. */
+.shop-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 800 13px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shop-price.is-gold {
+  background: linear-gradient(#ffe08a, #f2b21c);
+  color: #4a3000;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.3);
+}
+
+.shop-price.is-owned {
+  background: linear-gradient(#c4f0b8, #6fce7a);
+  color: #0f3a1c;
+  box-shadow: inset 0 0 0 1px rgba(24, 90, 44, 0.35);
+}
+
+.shop-tick {
+  width: 12px;
+  height: 12px;
+  background-image: var(--icon-check);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+/* How many points a locked card is still missing. */
+.shop-missing {
+  font: 700 12px/1.2 -apple-system, system-ui, sans-serif;
+  color: #7a5320;
+}
+
+.shop-missing:empty { display: none; }
+
+.shop-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.shop-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(16, 40, 20, 0.32), inset 0 0 0 1px rgba(120, 74, 0, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.shop-back:active { transform: scale(0.94); }
+
+/* A wide panel sets three cards across the shelves and a larger signboard. */
+@media (min-aspect-ratio: 1/1) {
+  .shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shop-title { font-size: 30px; }
+}
+
+/* A short panel — a phone on its side — tightens the signboard, the cards
+   and the way back, so the shelves keep as much room as they can. */
+@media (max-height: 430px) {
+  .shop-screen { gap: 8px; }
+  .shop-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .shop-title { font-size: 20px; }
+  .shop-wallet { padding: 4px 11px; font-size: 14px; }
+  .shop-card { padding: 6px 6px 8px; gap: 4px; }
+  .shop-name { font-size: 13px; }
+  .shop-price { padding: 3px 8px; font-size: 12px; }
+  .shop-back { width: 48px; height: 48px; }
+  .shop-horn { width: 44%; }
+}
+
+/* The start screen's trophy tally, beside the cabinet button: the cups and
+   the medals the races have won on the device, in a bronze pill of their
+   own so it reads apart from the clubhouse's gold wallet. */
+.start-medals {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(#f6d9a6, #d29a4a 60%, #b57c2e);
+  color: #3a2400;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(96, 58, 0, 0.36), 0 3px 10px rgba(6, 18, 31, 0.22);
+}
+
+@media (max-height: 400px) {
+  .start-medals { padding: 4px 10px; font-size: 13px; }
+}
+
+/* The trophy cabinet: the shelves of what the races have won, over a warm
+   parchment backdrop, a full-screen card the start screen opens beside the
+   clubhouse. A wooden signboard spans the top with the tally of cups, races
+   and style points in its gold pill; under it a shelf card for every course
+   scrolls, two to a row on a phone and three on a wide panel; the Back
+   button sits in the bottom-left corner. It covers every other layer the
+   start screen has, as the pause card is over a race. */
+.cabinet-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background: radial-gradient(130% 90% at 50% 0%, #f4ecd6 0%, #e3d3ae 46%, #cbb582 100%);
+  color: #2a2214;
+  pointer-events: auto;
+}
+
+.cabinet-screen[hidden] { display: none; }
+
+.cabinet-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#b07a3e, #875527 55%, #6b4019);
+  box-shadow: 0 6px 0 #4d2c10, 0 14px 28px rgba(40, 28, 12, 0.35),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.cabinet-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.cabinet-tally {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+.cabinet-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.cabinet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* A course's shelf: its name over the three figures its records hold and the
+   medals it has won there. A shelf with nothing on it is dimmed, so the
+   courses that have something to show read at a glance. */
+.cabinet-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px 11px;
+  border-radius: 18px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 8px 18px rgba(44, 32, 12, 0.22), inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.cabinet-card.is-empty {
+  opacity: 0.66;
+  background: #f2ead7;
+}
+
+.cabinet-course {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-bottom: 3px;
+}
+
+.cabinet-chip {
+  flex: none;
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.2);
+}
+
+.cabinet-chip-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+}
+
+.cabinet-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 800 16px/1.2 -apple-system, system-ui, sans-serif;
+}
+
+.cabinet-shelf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  box-shadow: inset 0 -1px 0 rgba(11, 18, 28, 0.08);
+}
+
+.cabinet-label {
+  font: 600 12px/1.2 -apple-system, system-ui, sans-serif;
+  color: #6a6350;
+}
+
+.cabinet-value {
+  font: 700 14px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #141b26;
+  white-space: nowrap;
+}
+
+/* The medals won on a course: a shelf for the gold cups, a shelf for the
+   small trophies. A shelf never won on shows dimmed and bare. */
+.cabinet-medals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 6px;
+  box-shadow: inset 0 1px 0 rgba(11, 18, 28, 0.08);
+}
+
+.cabinet-medal {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(11, 18, 28, 0.06);
+}
+
+.cabinet-medal.is-empty {
+  background: rgba(11, 18, 28, 0.03);
+  opacity: 0.72;
+}
+
+.cabinet-medal-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.cabinet-medal-count {
+  font: 700 12px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #141b26;
+  white-space: nowrap;
+}
+
+.cabinet-medal.is-empty .cabinet-medal-count {
+  font-weight: 600;
+  color: #7a7462;
+}
+
+.cabinet-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.cabinet-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(60, 40, 12, 0.32), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.cabinet-back:active { transform: scale(0.94); }
+
+/* A wide panel sets three shelves across and a larger signboard. */
+@media (min-aspect-ratio: 1/1) {
+  .cabinet-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cabinet-title { font-size: 30px; }
+}
+
+/* A short panel — a phone on its side — tightens the signboard, the shelves
+   and the way back, so the shelves keep as much room as they can. */
+@media (max-height: 430px) {
+  .cabinet-screen { gap: 8px; }
+  .cabinet-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .cabinet-title { font-size: 20px; }
+  .cabinet-tally { padding: 4px 11px; font-size: 13px; }
+  .cabinet-card { padding: 7px 9px 8px; gap: 3px; border-radius: 14px; }
+  .cabinet-name { font-size: 14px; }
+  .cabinet-value { font-size: 13px; }
+  .cabinet-back { width: 48px; height: 48px; }
 }

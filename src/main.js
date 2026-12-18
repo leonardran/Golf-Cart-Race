@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { SceneManager } from './scene.js';
-import { BootScene } from './scenes/BootScene.js';
+import { StartScene } from './scenes/StartScene.js';
 import { themeColor } from './theme.js';
 
 const stage = document.getElementById('stage');
@@ -16,6 +16,12 @@ const renderer = new THREE.WebGLRenderer({
 // Phones report a device pixel ratio of 3, which means rendering nine times the
 // pixels for a difference nobody can see and a frame rate everybody can.
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Neutral tone mapping leaves the palette's colours where they are and only
+// eases the top end, so a fairway in full sun keeps its green instead of
+// clipping to a white patch. The sky opts out of it (see src/environment.js)
+// so its gradient is exactly the colour it was painted.
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.04;
 renderer.setClearColor(themeColor('--bg'));
 stage.appendChild(renderer.domElement);
 
@@ -25,5 +31,5 @@ camera.lookAt(0, 0, 0);
 
 // On window so the running game can be inspected from outside the module graph.
 window.game = new SceneManager(renderer, camera, stage);
-window.game.start(BootScene);
+window.game.start(StartScene);
 window.game.run();
