@@ -9,14 +9,18 @@ import * as THREE from 'three';
 const EUROCLIX_ORANGE = '#f7941e';
 const EUROCLIX_NAVY = '#211a5b';
 
-function sheet(width, height) {
+/// A blank sheet of paintwork to draw a livery on: its canvas and its 2D
+/// context, the canvas transparent outside what is painted.
+export function sheet(width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   return { canvas, ctx: canvas.getContext('2d') };
 }
 
-function asTexture(canvas) {
+/// The texture a drawn sheet is wrapped in, in sRGB like the paint of the
+/// panels it sits on.
+export function asTexture(canvas) {
   const map = new THREE.CanvasTexture(canvas);
   // Without this the canvas is read as linear and every colour renders washed
   // out beside the sRGB paint of the panels around it.
@@ -113,17 +117,128 @@ function hazard(light, dark) {
   return asTexture(canvas);
 }
 
+/// The name a trade's cart carries: the word in white block capitals,
+/// outlined in the dark, so the side of a rescue cart reads at a glance from
+/// across the fairway. A long name is shrunk to fit the plate.
+function nameplate(text) {
+  const { canvas, ctx } = sheet(1024, 256);
+  const midY = canvas.height / 2;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  let size = 150;
+  const widest = canvas.width - 90;
+  ctx.font = `800 ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  const width = ctx.measureText(text).width;
+  if (width > widest) {
+    size = Math.floor((size * widest) / width);
+    ctx.font = `800 ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  }
+  ctx.lineWidth = 14;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(20, 24, 32, 0.8)';
+  ctx.strokeText(text, canvas.width / 2, midY + 4);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, canvas.width / 2, midY + 4);
+  return asTexture(canvas);
+}
+
+/// The shield outline both of the Club Champion's shields are drawn from:
+/// square shoulders, the sides falling away in a curve to a point.
+function shieldPath(ctx, cx, cy, width, height) {
+  const left = cx - width / 2;
+  const right = cx + width / 2;
+  const top = cy - height / 2;
+  const shoulder = cy + height * 0.06;
+  ctx.beginPath();
+  ctx.moveTo(left, top + height * 0.1);
+  ctx.quadraticCurveTo(cx, top - height * 0.03, right, top + height * 0.1);
+  ctx.lineTo(right, shoulder);
+  ctx.bezierCurveTo(right, cy + height * 0.3, cx + width * 0.27, cy + height * 0.43, cx, cy + height / 2);
+  ctx.bezierCurveTo(cx - width * 0.27, cy + height * 0.43, left, cy + height * 0.3, left, shoulder);
+  ctx.closePath();
+}
+
+/// The Club Champion's crest: a gold shield with the club's flag flying on a
+/// deep green field, carried between gold bands that run the length of the
+/// panel either side of it — so the paint wears the club's gold shield on its
+/// doors, tailgate, bonnet and roof, and a gold line along its flanks.
+function clubShield() {
+  const { canvas, ctx } = sheet(1024, 512);
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+
+  // The gold bands along the panels either side of the shield.
+  const gold = ctx.createLinearGradient(0, cy - 36, 0, cy + 34);
+  gold.addColorStop(0, '#ffe9a0');
+  gold.addColorStop(0.5, '#e6b53a');
+  gold.addColorStop(1, '#a8751b');
+  ctx.fillStyle = gold;
+  const gap = 176; // the room the shield keeps clear of the bands
+  ctx.fillRect(0, cy - 30, cx - gap, 18);
+  ctx.fillRect(cx + gap, cy - 30, canvas.width - cx - gap, 18);
+  ctx.fillRect(0, cy + 20, cx - gap, 9);
+  ctx.fillRect(cx + gap, cy + 20, canvas.width - cx - gap, 9);
+
+  // The shield: a gold crest with a darker edge, its field in the club's
+  // deep green and the club's flag and ball on it in gold.
+  const width = 264;
+  const height = 336;
+  shieldPath(ctx, cx, cy, width, height);
+  const field = ctx.createLinearGradient(0, cy - height / 2, 0, cy + height / 2);
+  field.addColorStop(0, '#ffe9a0');
+  field.addColorStop(0.45, '#e9b93f');
+  field.addColorStop(1, '#a8751b');
+  ctx.fillStyle = field;
+  ctx.fill();
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = '#5e4210';
+  ctx.stroke();
+
+  shieldPath(ctx, cx, cy + 6, width - 76, height - 86);
+  ctx.fillStyle = '#14532d';
+  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#8a5f16';
+  ctx.stroke();
+
+  // The club's flag: a gold pole, its pennant flying, and a ball beside it.
+  ctx.fillStyle = '#f2c14e';
+  ctx.strokeStyle = '#f2c14e';
+  ctx.lineWidth = 12;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 16, cy + 74);
+  ctx.lineTo(cx - 16, cy - 54);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 16, cy - 54);
+  ctx.lineTo(cx + 58, cy - 30);
+  ctx.lineTo(cx - 16, cy - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx + 32, cy + 62, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineCap = 'butt';
+
+  return asTexture(canvas);
+}
+
 /// The texture a skin's livery is drawn from, or null for plain paint.
 export function liveryTexture(name, skin) {
   switch (name) {
     case 'euroclix':
       return euroClix();
+    case 'shield':
+      return clubShield();
     case 'stripe':
       return stripes(skin.accent, skin.trim);
     case 'checker':
       return checks('#f4f6fa', skin.trim);
     case 'hazard':
       return hazard(skin.accent, skin.trim);
+    case 'label':
+      return nameplate(skin.label ?? '');
     default:
       return null;
   }

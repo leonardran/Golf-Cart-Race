@@ -1,8 +1,9 @@
-// The safety car: a marshal's cart in safety yellow, waiting on the shoulder
-// just behind the start line. When the player is in trouble — held still
-// against something, or over on its side — it comes out along the cart path,
-// hooks the cart up and sets it back on its wheels, then drives home to its
-// post with its amber lamps flashing all the way.
+// The safety car: the clubhouse's tow truck — the crane and its hook over
+// the back, the amber beacon on its roof — waiting on the shoulder just
+// behind the start line. When the player is in trouble — held still against
+// something, or over on its side — it comes out along the cart path, hooks
+// the cart up and sets it back on its wheels, then drives home to its post
+// with its amber lamps flashing all the way.
 //
 // It drives the route rather than cutting across the fairway, so it can reach
 // a cart lying out in the rough: its place is a point on the path, the way a
@@ -17,24 +18,16 @@ import * as THREE from 'three';
 import { smoothstep, TRACK_HALF_WIDTH } from './course/layout.js';
 import { createGolfCart, CART_WHEEL_RADIUS } from './models/golfCart.js';
 import { createMonkey } from './models/monkey.js';
+import { NPC_SKINS } from './models/skins.js';
 import { material, part } from './models/parts.js';
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const angleDelta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
-// The cart itself: the groundskeeper's utility body, painted safety yellow
-// with white and black hazard chevrons down its flanks and a bar of amber
-// lamps over the cab. The driver wears the same yellow.
-const SAFETY_SKIN = {
-  name: 'Safety',
-  body: 'utility',
-  paint: '#f2c230',
-  roof: '#fffdf4',
-  trim: '#20242b',
-  accent: '#f6f3e9',
-  seat: '#e8e2d2',
-  livery: 'hazard'
-};
+// The cart itself: the clubhouse's tow truck, the NPC cart of src/models/
+// skins.js, with the bar of amber lamps over its cab that says it is coming.
+// The driver wears the tow crew's cap and overalls.
+const SAFETY_SKIN = NPC_SKINS.find((skin) => skin.id === 'tow');
 
 // Its post beside the start line, and how it drives. It is out to a cart
 // lying on its side in a breath: the cart is stopped on the course while it
@@ -68,11 +61,7 @@ export function createSafetyCar(root, layout, { onRescue } = {}) {
 
   const group = new THREE.Group();
   const kart = createGolfCart(SAFETY_SKIN);
-  kart.group.add(createMonkey({
-    shirt: SAFETY_SKIN.paint,
-    cap: SAFETY_SKIN.trim,
-    shorts: SAFETY_SKIN.accent
-  }));
+  kart.group.add(createMonkey(SAFETY_SKIN.monkey));
 
   // A bar of amber lamps over the cab, and the glow around them: the one
   // thing on the course that says something is coming to help.

@@ -5,10 +5,20 @@
 // cup's table, which the board shows in place of the times, and its last
 // race crowns the champion there and on the top step of the podium. A time
 // attack has no place to take and no rivals to beat: its board lists the
-// player's own time against the course's best, with no podium under it. R or
+// player's own time against the course's best, with no podium under it, and
+// a drift trial's board lists the style score its run banked against the
+// course's best trial score the same way. R or
 // Enter races again — the next course of a cup, a fresh cup after the last,
 // or the time attack against the best it has set down — Escape goes back to
 // the menu, and both are on the board as buttons too.
+//
+// Behind the podium stands the clubhouse, and a win sets off the show over
+// its roof: fireworks after dark — coloured shells climbing with a trail,
+// bursting into sparkles with a crack and falling away into fading embers —
+// and in daylight confetti and streamers from the roof instead. The light
+// the race ended in decides which: a win run in the day is celebrated in
+// the day, and one run into the night under the dusk. Nothing fires when
+// the player has lost, and leaving the board takes the show with it.
 
 import * as THREE from 'three';
 import { Scene } from '../scene.js';
@@ -20,14 +30,19 @@ import { createGolfCart } from '../models/golfCart.js';
 import { createMonkey } from '../models/monkey.js';
 import { skinById, loadSkinId } from '../models/skins.js';
 import { monkeyById, loadMonkeyId } from '../models/monkeys.js';
+import { ownedLiveryIds } from '../models/liveries.js';
 import { formatTime } from '../records.js';
+import { formatMargin } from '../photos.js';
 import { formatScore } from '../style.js';
-import { courseName } from '../course/layout.js';
+import { courseName, cupCourseIndex } from '../course/layout.js';
 import { racerId, resetCup, CUP_POINTS, pointsLabel } from '../cup.js';
 import { ordinal } from '../rivals.js';
 import { addMuteButton, toggleMuted } from '../sound.js';
+import { createCelebration } from '../celebration.js';
+import { createMusic } from '../music.js';
 import { PlayScene } from './PlayScene.js';
 import { StartScene } from './StartScene.js';
+import { ReplayScene } from './ReplayScene.js';
 
 // The ceremony: 2nd on the left of the picture, the winner in the middle on
 // the tallest step, 3rd on the right. A step's medal is the colour of its
@@ -100,6 +115,41 @@ const GOLD = '#b7791f';
 
 const CONFETTI_COLORS = ['#e63946', '#f4a261', '#2a9d8f', '#e9c46a', '#457b9d', '#f2c14e'];
 
+// The clubhouse across the green behind the ceremony: its middle stands
+// CLUBHOUSE_Z metres behind the podium, and its roof — which the win's
+// show rises over — is the box the celebration is handed.
+const CLUBHOUSE_Z = -24;
+const CLUBHOUSE_ROOF = { x: 0, y: 2.5, z: CLUBHOUSE_Z, width: 9.8, depth: 5.6 };
+
+// The light the ceremony is held in: the bright day a race run in daylight
+// ends in, and the dusk one run into the sunset or the night ends in —
+// dark enough for the fireworks over the clubhouse to read against the
+// sky, with the podium and the clubhouse still lit enough to see.
+const DAY_LIGHT = {
+  sky: '#9fd8f5',
+  fog: '#c9e9f7',
+  fogNear: 26,
+  fogFar: 130,
+  ambient: '#ffffff',
+  ambientIntensity: 1.3,
+  sun: '#fff3d6',
+  sunIntensity: 2.2
+};
+const DUSK_LIGHT = {
+  sky: '#0c1530',
+  fog: '#16223c',
+  fogNear: 22,
+  fogFar: 120,
+  ambient: '#93a8d4',
+  ambientIntensity: 0.95,
+  sun: '#cfdcff',
+  sunIntensity: 1.1
+};
+// How dark the race had to be for the ceremony to be held at dusk: a race
+// run in the day (morning, or noon under cloud) is celebrated in the day
+// it was run, and one run into the sunset or the night under the dusk.
+const DUSK_AFTER = 0.4;
+
 export class VictoryScene extends Scene {
   constructor(game, result) {
     super(game);
@@ -108,6 +158,9 @@ export class VictoryScene extends Scene {
 
   create() {
     const result = this.result;
+    // The game's one music player carries on over the results board.
+    this.music = createMusic();
+    this.music.start();
     this.placements = Array.isArray(result.placements) ? result.placements : [];
     this.mine = this.placements.find((entry) => entry.isPlayer) ?? null;
     this.winner = this.placements[0] ?? null;
@@ -116,6 +169,9 @@ export class VictoryScene extends Scene {
     // lists the player's own run against this course's best instead, and
     // there is no podium under it.
     this.timeAttack = result.timeAttack ?? null;
+    // A drift trial: the style score its run banked against the course's own
+    // best trial score, with no place to take and no podium under it.
+    this.trial = result.trial ?? null;
     // The cup: a championship race brings its number and the table the
     // points have added up to, and the last race brings the champion too —
     // crowned on the board, and on the top step of the podium.
@@ -130,11 +186,18 @@ export class VictoryScene extends Scene {
     this.karts = [];
     this.leaving = false;
 
-    // The bright day the race was run in, so the ceremony belongs to it.
-    this.root.background = new THREE.Color('#9fd8f5');
-    this.root.fog = new THREE.Fog('#c9e9f7', 26, 130);
-    this.root.add(new THREE.AmbientLight(0xffffff, 1.3));
-    const sun = new THREE.DirectionalLight(0xfff3d6, 2.2);
+    // The clubhouse across the green behind the ceremony.
+    this.clubhouse = buildClubhouse();
+    this.root.add(this.clubhouse);
+
+    // The light the race ended in, so the ceremony belongs to it: the day
+    // in the day it was run, and the dusk after dark.
+    this.daylight = (result.dark ?? 0) < DUSK_AFTER;
+    const light = this.daylight ? DAY_LIGHT : DUSK_LIGHT;
+    this.root.background = new THREE.Color(light.sky);
+    this.root.fog = new THREE.Fog(light.fog, light.fogNear, light.fogFar);
+    this.root.add(new THREE.AmbientLight(new THREE.Color(light.ambient), light.ambientIntensity));
+    const sun = new THREE.DirectionalLight(new THREE.Color(light.sun), light.sunIntensity);
     sun.position.set(5, 9, 6);
     this.root.add(sun);
 
@@ -143,7 +206,11 @@ export class VictoryScene extends Scene {
     field.rotation.x = -Math.PI / 2;
     this.root.add(field);
 
-    registerIcons(['rotate-ccw', 'home', 'chevron-right', 'trophy', 'volume-2', 'volume-x'], document.documentElement, INK);
+    registerIcons(
+      ['rotate-ccw', 'home', 'chevron-right', 'trophy', 'camera', 'clapperboard', 'volume-2', 'volume-x'],
+      document.documentElement,
+      INK
+    );
     this.buildPodium();
     this.buildBoard();
     // The sound switch in the corner: the ceremony keeps the top of the
@@ -165,9 +232,10 @@ export class VictoryScene extends Scene {
 
   /// The stage, the three steps, and the cart and driver in each of the top
   /// three places — with the prize and the confetti for a win. A time attack
-  /// has no places to stand on, so the board is its whole ceremony.
+  /// or a drift trial has no places to stand on, so the board is its whole
+  /// ceremony.
   buildPodium() {
-    if (this.timeAttack) return;
+    if (this.timeAttack || this.trial) return;
     part(this.root, new THREE.CylinderGeometry(3.4, 3.6, STAGE_TOP, 48),
       material('#ded7c5', 0.9), [0, STAGE_TOP / 2, FOCUS_Z]);
 
@@ -184,7 +252,9 @@ export class VictoryScene extends Scene {
       const entry = this.podiumEntry(step.place);
       if (!entry) continue;
       const skin = entry.skin ?? cartFor(entry);
-      const kart = createGolfCart(skin);
+      // The player's cart keeps the liveries the clubhouse has sold; a
+      // rival's cart is dressed in its own colours alone.
+      const kart = createGolfCart(skin, entry.isPlayer ? ownedLiveryIds() : []);
       kart.group.add(createMonkey(entry.monkey ?? driverFor(entry, skin)));
       kart.group.scale.setScalar(CART_SCALE);
       kart.group.position.set(step.x, base, 0);
@@ -203,6 +273,12 @@ export class VictoryScene extends Scene {
 
     this.confetti = buildConfetti();
     this.root.add(this.confetti.points);
+
+    // The show over the clubhouse the win sets off: fireworks after dark,
+    // and confetti and streamers from its roof in the day (see
+    // src/celebration.js).
+    this.celebration = createCelebration({ daylight: this.daylight, roof: CLUBHOUSE_ROOF });
+    this.root.add(this.celebration.group);
   }
 
   /// The racer in a place on the podium: the race's own places as they
@@ -249,7 +325,23 @@ export class VictoryScene extends Scene {
     words.className = 'results-words';
     head.appendChild(words);
 
-    if (this.timeAttack) {
+    if (this.trial) {
+      // A drift trial: the style score the run banked against the course's
+      // own best trial score, with no place to take and no rivals to beat.
+      const record = Boolean(this.trial.isBest);
+      addText(record ? 'New best trial score!' : 'Drift trial', {
+        position: 'static',
+        fontSize: '20px',
+        fontWeight: '800',
+        color: record ? GOLD : INK
+      }, words);
+      addText(this.trialLine(), {
+        position: 'static',
+        fontSize: '13px',
+        fontWeight: '600',
+        color: record ? GOLD : INK
+      }, words);
+    } else if (this.timeAttack) {
       // A time attack: the player's own run against this course's best,
       // with no place to take and no rivals to beat.
       const record = Boolean(this.result.isRecord);
@@ -338,9 +430,26 @@ export class VictoryScene extends Scene {
         color: this.result.isBestScore ? GOLD : FADED
       }, words);
     }
+    // Racing more than one lap lists the fastest lap under the board: the
+    // cup's board counts points alone, so its own race's total time is said
+    // beside it, while the other boards list the total time in their rows.
+    const fastestLap = this.result.fastestLap;
+    if (typeof fastestLap === 'number' && fastestLap > 0) {
+      const lapText = `Fastest lap ${formatTime(fastestLap)}`;
+      const total = this.cup ? this.mine?.time : null;
+      addText(typeof total === 'number'
+        ? `Total time ${formatTime(total)} · ${lapText}`
+        : lapText, {
+        position: 'static',
+        fontSize: '13px',
+        fontWeight: '700',
+        color: GOLD
+      }, words);
+    }
     // The two keys that do what the buttons do, for a player with a keyboard.
     if (!window.matchMedia('(any-pointer: coarse)').matches) {
-      addText('R or Enter · Esc', {
+      const keys = this.result.replay ? 'Space to replay · R or Enter · Esc' : 'R or Enter · Esc';
+      addText(keys, {
         position: 'static',
         fontSize: '11px',
         fontWeight: '500',
@@ -348,14 +457,24 @@ export class VictoryScene extends Scene {
       }, words);
     }
 
+    // A photo finish: a small snapshot card of the two racers whose line
+    // was crossed within half a second of each other, above the board's
+    // places.
+    const photo = this.buildPhoto();
+    if (photo) board.appendChild(photo);
+
     const rows = document.createElement('div');
     rows.className = 'results-rows';
     board.appendChild(rows);
-    if (this.timeAttack) {
+    if (this.trial) {
+      // The run's trial score and the best trial score the course has seen.
+      rows.appendChild(buildAttackRow('Trial score', formatScore(this.trial.score), true));
+      rows.appendChild(buildAttackRow('Course best', formatScore(this.trial.best ?? 0), false));
+    } else if (this.timeAttack) {
       // The two times side by side: the player's own run, picked out, and
       // the best this course has seen.
-      rows.appendChild(buildAttackRow('Your time', this.timeAttack.time, true));
-      rows.appendChild(buildAttackRow('Course best', this.timeAttack.best, false));
+      rows.appendChild(buildAttackRow('Your time', formatTime(this.timeAttack.time), true));
+      rows.appendChild(buildAttackRow('Course best', formatTime(this.timeAttack.best), false));
     } else if (this.cup) {
       // The cup's table: every racer's colour, name, points and races run,
       // with the player's own row picked out.
@@ -371,8 +490,17 @@ export class VictoryScene extends Scene {
     const actions = document.createElement('div');
     actions.className = 'results-actions';
     board.appendChild(actions);
+    // The Replay choice plays the race's last few seconds back from the low
+    // camera beside the track: a race that kept its line has one to play,
+    // while a free drive keeps no recorded line, so its board has none.
+    if (this.result.replay) {
+      this.addAction(actions, 'clapperboard', 'Replay', () => this.openReplay());
+    }
     if (this.timeAttack) {
       this.addAction(actions, 'rotate-ccw', 'Race again', () => this.attackAgain());
+      this.addAction(actions, 'home', 'Back to menu', () => this.toMenu());
+    } else if (this.trial) {
+      this.addAction(actions, 'rotate-ccw', 'Race again', () => this.trialAgain());
       this.addAction(actions, 'home', 'Back to menu', () => this.toMenu());
     } else if (this.cup && !this.cupFinal) {
       this.addAction(actions, 'chevron-right', 'Next race', () => this.nextRace());
@@ -384,6 +512,54 @@ export class VictoryScene extends Scene {
       this.addAction(actions, 'rotate-ccw', 'Race again', () => this.raceAgain());
       this.addAction(actions, 'home', 'Back to menu', () => this.toMenu());
     }
+  }
+
+  /// The photo finish on the board: a small snapshot card of the two racers
+  /// whose line was crossed within half a second of each other — their
+  /// colours, names and times, under the margin between them. Only a race
+  /// that ended in a photo finish brings one.
+  buildPhoto() {
+    const photo = this.result.photoFinish;
+    if (!photo || !Array.isArray(photo.racers) || photo.racers.length < 2) return null;
+    const card = document.createElement('div');
+    card.className = 'results-photo';
+    const head = document.createElement('div');
+    head.className = 'results-photo-head';
+    const icon = document.createElement('span');
+    icon.className = 'results-photo-icon';
+    const title = document.createElement('span');
+    title.className = 'results-photo-title';
+    title.textContent = 'Photo finish';
+    const margin = document.createElement('span');
+    margin.className = 'results-photo-margin';
+    margin.textContent = `${formatMargin(photo.margin)} apart`;
+    head.append(icon, title, margin);
+    card.appendChild(head);
+
+    const list = document.createElement('div');
+    list.className = 'results-photo-rows';
+    const said = [];
+    for (const racer of photo.racers) {
+      const row = document.createElement('div');
+      row.className = 'results-photo-row' + (racer.isPlayer ? ' is-mine' : '');
+      const dot = document.createElement('span');
+      dot.className = 'results-photo-dot';
+      dot.style.background = racer.color ?? FADED;
+      const name = document.createElement('span');
+      name.className = 'results-photo-name';
+      name.textContent = racer.name;
+      const time = document.createElement('span');
+      time.className = 'results-photo-time';
+      time.textContent = formatTime(racer.time);
+      row.append(dot, name, time);
+      list.appendChild(row);
+      said.push(`${racer.name} ${formatTime(racer.time)}`);
+    }
+    card.appendChild(list);
+    card.setAttribute('role', 'note');
+    card.setAttribute('aria-label',
+      `Photo finish, ${formatMargin(photo.margin)} apart: ${said.join(', ')}`);
+    return card;
   }
 
   /// The board's headline for a cup: the race in the cup, or on the last
@@ -413,7 +589,7 @@ export class VictoryScene extends Scene {
   /// player's place in the race or in the table, and how far behind the
   /// champion they finished the cup.
   cupSubline() {
-    if (!this.cupFinal) return `Next race · ${courseName(this.cup.race)}`;
+    if (!this.cupFinal) return `Next race · ${courseName(cupCourseIndex(this.cup.race))}`;
     if (this.championIsPlayer) {
       return this.mine ? `Final race · ${ordinal(this.mine.place)} of ${this.placements.length}` : '';
     }
@@ -438,6 +614,19 @@ export class VictoryScene extends Scene {
     }
     const gain = Math.max(0, attack.previous - attack.time);
     return `Beat ${formatTime(attack.previous)} by ${gapLabel(gain)}`;
+  }
+
+  /// What the drift trial's board says under its headline: the score and the
+  /// best it beat, or the course's best still ahead of it.
+  trialLine() {
+    const trial = this.trial;
+    const score = formatScore(trial.score);
+    if (!trial.isBest) return `Score ${score} · Best ${formatScore(trial.best ?? 0)}`;
+    if (typeof trial.previous !== 'number' || trial.previous <= 0) {
+      return `Score ${score} · the first trial score on this course`;
+    }
+    const gain = Math.max(0, trial.score - trial.previous);
+    return `Score ${score} · beat ${formatScore(trial.previous)} by ${formatScore(gain)}`;
   }
 
   addAction(parent, icon, label, onPress) {
@@ -499,7 +688,11 @@ export class VictoryScene extends Scene {
         return;
       }
       if (event.repeat) return;
-      if (event.code === 'KeyR' || event.code === 'Enter') {
+      // Space opens the replay of the race's finish, when the race kept one.
+      if (event.code === 'Space') {
+        event.preventDefault();
+        this.openReplay();
+      } else if (event.code === 'KeyR' || event.code === 'Enter') {
         event.preventDefault();
         this.again();
       } else if (event.code === 'Escape' || event.code === 'KeyM') {
@@ -510,10 +703,23 @@ export class VictoryScene extends Scene {
     window.addEventListener('keydown', this.onKeyDown);
   }
 
+  /// The replay of the race's finish: the victory board's Replay choice
+  /// opens it, and the space bar does the same from a keyboard. The race
+  /// keeps its last few seconds for it — a free drive keeps no recorded
+  /// line, so its board has nothing to replay. Escape, Enter or the replay's
+  /// own Back button returns to this board.
+  openReplay() {
+    if (this.leaving || !this.result.replay) return;
+    this.leaving = true;
+    this.game.start(ReplayScene, { result: this.result });
+  }
+
   /// What R and Enter do: race again in a single race or a time attack,
-  /// the next course of a cup, or a fresh cup once the last one is home.
+  /// run the drift trial again, the next course of a cup, or a fresh cup
+  /// once the last one is home.
   again() {
-    if (this.timeAttack) this.attackAgain();
+    if (this.trial) this.trialAgain();
+    else if (this.timeAttack) this.attackAgain();
     else if (this.cupFinal) this.newCup();
     else if (this.cup) this.nextRace();
     else this.raceAgain();
@@ -525,6 +731,14 @@ export class VictoryScene extends Scene {
     if (this.leaving) return;
     this.leaving = true;
     this.game.start(PlayScene, { timeAttack: true });
+  }
+
+  /// A fresh drift trial on the same course, the same as the Race again
+  /// button.
+  trialAgain() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.game.start(PlayScene, { driftTrial: true });
   }
 
   /// The next course of the cup: a fresh race that the cup's next course
@@ -569,6 +783,10 @@ export class VictoryScene extends Scene {
     }
     if (this.trophy) this.trophy.rotation.y += dt * 0.8;
     if (this.confetti) updateConfetti(this.confetti, dt);
+    // The show over the clubhouse runs while the ceremony is on the screen.
+    if (this.celebration) this.celebration.update(dt);
+    // The club's music plays on over the results board.
+    this.music.update(dt, 0);
   }
 
   /// Frames the ceremony in the room the board leaves above it, whichever
@@ -624,6 +842,12 @@ export class VictoryScene extends Scene {
 
   dispose() {
     window.removeEventListener('keydown', this.onKeyDown);
+    // The show goes with the ceremony: the player leaving the board takes
+    // the last of its fireworks with them.
+    if (this.celebration) {
+      this.celebration.stop();
+      this.celebration = null;
+    }
     clearHUD();
   }
 }
@@ -700,10 +924,11 @@ function buildStandingRow(row, place) {
   return line;
 }
 
-/// One line of a time attack's board: what the time is — the player's own
-/// run, or the best the course has seen — and the time itself, with the
-/// player's own line picked out of the two.
-function buildAttackRow(label, time, mine) {
+/// One line of a time attack's or a drift trial's board: what the value is —
+/// the player's own run, or the best the course has seen — and the value
+/// itself, already written out, with the player's own line picked out of the
+/// two.
+function buildAttackRow(label, text, mine) {
   const line = document.createElement('div');
   line.className = 'results-row is-attack' + (mine ? ' is-player' : '');
 
@@ -714,7 +939,7 @@ function buildAttackRow(label, time, mine) {
 
   const value = document.createElement('span');
   value.className = 'results-time';
-  value.textContent = formatTime(time);
+  value.textContent = text;
   line.appendChild(value);
 
   return line;
@@ -747,6 +972,58 @@ function driverFor(entry, skin) {
 /// hundredth, and a whole time once it runs on.
 function gapLabel(seconds) {
   return seconds >= 10 ? formatTime(seconds) : `${seconds.toFixed(2)}s`;
+}
+
+/// The clubhouse across the green behind the ceremony: a pale building
+/// with a dark hipped roof, a veranda and the club's flag, its windows lit
+/// warm — the roof the win's show rises over. Its own spot and size are
+/// the roof box the celebration is handed, so the two always agree.
+function buildClubhouse() {
+  const group = new THREE.Group();
+  group.position.set(0, 0, CLUBHOUSE_Z);
+  const wallMat = material('#f1e7d2', 0.85);
+  const roofMat = material('#6d3b34', 0.8);
+  const stoneMat = material('#cfc6b4', 0.92);
+  const woodMat = material('#8a5a3a', 0.85);
+  const glassMat = material('#ffe2a6', 0.35, { emissive: '#ffcf6a', emissiveIntensity: 0.5 });
+  const poleMat = material('#f4f4f4', 0.5);
+  const flagMat = material('#c9302c', 0.7, { side: THREE.DoubleSide });
+
+  // The plinth, the walls, and the hipped roof over them — a four-sided
+  // cone turned square to the walls, so there are no gable ends to show
+  // the attic through — and the chimney out of it.
+  const wallTop = 1.7;
+  part(group, new THREE.BoxGeometry(9.4, 0.28, 5.8), stoneMat, [0, 0.14, 0]);
+  part(group, new THREE.BoxGeometry(8.8, wallTop - 0.28, 5.0), wallMat, [0, (wallTop + 0.28) / 2, 0]);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofMat);
+  roof.rotation.y = Math.PI / 4;
+  roof.scale.set(6.93, 0.8, 3.94);
+  roof.position.set(0, wallTop + 0.4, 0);
+  group.add(roof);
+  part(group, new THREE.BoxGeometry(0.44, 0.9, 0.44), stoneMat, [2.9, 2.05, -1.2]);
+
+  // The door, and the windows down the front and along the ends, all lit
+  // warm from inside.
+  part(group, new THREE.BoxGeometry(0.95, 1.25, 0.12), woodMat, [0, 0.28 + 0.625, 2.53]);
+  const frontWindow = new THREE.BoxGeometry(1.0, 0.55, 0.08);
+  const endWindow = new THREE.BoxGeometry(0.08, 0.55, 1.0);
+  for (const side of [-1, 1]) {
+    part(group, frontWindow, glassMat, [2.9 * side, 1.05, 2.54]);
+    part(group, endWindow, glassMat, [4.44 * side, 1.05, 0.6]);
+    part(group, endWindow, glassMat, [4.44 * side, 1.05, -0.8]);
+  }
+
+  // The veranda in front of the door: its deck, its two posts and its
+  // roof, and the club's flag over the corner.
+  part(group, new THREE.BoxGeometry(5.6, 0.12, 1.2), woodMat, [0, 0.34, 3.05]);
+  for (const side of [-1, 1]) {
+    part(group, new THREE.BoxGeometry(0.12, 1.4, 0.12), woodMat, [2.5 * side, 1.06, 3.55]);
+  }
+  part(group, new THREE.BoxGeometry(5.8, 0.1, 1.4), roofMat, [0, 1.8, 3.05]);
+  part(group, new THREE.CylinderGeometry(0.045, 0.045, 3.4, 8), poleMat, [4.9, 1.7, 2.9]);
+  part(group, new THREE.PlaneGeometry(0.72, 0.42), flagMat, [5.3, 3.15, 2.9]);
+
+  return group;
 }
 
 /// A gold cup on a two-step base, built from primitives.

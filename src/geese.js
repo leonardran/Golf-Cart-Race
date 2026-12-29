@@ -660,6 +660,9 @@ export function createGeese(root, layout) {
 
   return {
     group,
+    // Every goose and where it stands, for the wildlife guide to read when
+    // the cart drives close by one.
+    geese,
 
     /// The horn: every flock within earshot takes off into the air together,
     /// flapping up and away across the course. `cart` is { x, z, speed }.

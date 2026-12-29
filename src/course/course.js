@@ -14,9 +14,11 @@
 import * as THREE from 'three';
 import { TRACK_HALF_WIDTH, smoothstep } from './layout.js';
 
-import { material, part } from '../models/parts.js';
+import { material, part, mergeModel } from '../models/parts.js';
 import { createGolfer } from '../models/golfer.js';
 import { createShortcut } from './shortcut.js';
+import { createFootballField, FIELD_HALF_X, FIELD_HALF_Z } from './field.js';
+import { createLighthouse } from './lighthouse.js';
 
 // The paved path is narrower than the racing line, so the cart races down a
 // concrete track with mown shoulders either side of it, the way a cart path
@@ -30,11 +32,30 @@ const MOW_STRIDE = 11;
 const TEE_SPOTS = [[16, 1], [318, -1]];
 const SIGN_SPOTS = [[46, 1, 3, 4], [246, -1, 8, 3], [446, 1, 13, 5]];
 
+// A dusting of snow on the course: the grass, the tees, the tufts and the
+// trees pale under it, and the cart path goes slushy. The dusting is only
+// painted — nothing about the ground the cart drives on is changed.
+const SNOW_DUST = new THREE.Color('#e8edf3');
+const SNOW_DUST_GRASS = 0.5; // of the grass's own colour, under the snow
+const SNOW_DUST_TREE = 0.55; // of a tree's or a shrub's colour
+const SNOW_DUST_SAND = 0.25;
+const SNOW_SLUSH = new THREE.Color('#ced7df'); // the cart path under the snow
+const SNOW_SLUSH_EDGE = new THREE.Color('#a7b2bd'); // its slushy kerb
+const SNOW_TRACK = new THREE.Color('#bcc7d1'); // the wet wheel tracks in it
+const SNOW_TUFT_TINTS = ['#aab7ad', '#b6c1b7', '#9dada3'];
+
 /// Everything the course is dressed with. `options.gates` is what
 /// buildCheckpoints returned: the shortcut runs between two of them, so the
-/// gates have to be built first.
+/// gates have to be built first. `options.weather` is the sky the race was
+/// rolled: when it snows, the grass and the trees are dusted and the path
+/// goes slushy.
 export function buildCourse(root, layout, options = {}) {
   const theme = layout.theme;
+  const snow = options.weather === 'snow';
+  // The height of the flat far ground the horizon sits on: under the
+  // course's lowest hollow whatever its terrain, so the plane never rises
+  // across a valley the cart is driving through (see layout.groundY).
+  const groundY = layout.groundY ?? -6;
   const palette = {
     fairway: new THREE.Color(theme.fairway),
     stripe: new THREE.Color(theme.stripe),
@@ -42,29 +63,50 @@ export function buildCourse(root, layout, options = {}) {
     green: new THREE.Color(theme.green),
     sand: new THREE.Color(theme.sand)
   };
+  if (snow) {
+    // A dusting of snow: the fairway, the rough, the greens and the sand
+    // all pale beneath it.
+    for (const key of ['fairway', 'stripe', 'rough', 'green']) {
+      palette[key].lerp(SNOW_DUST, SNOW_DUST_GRASS);
+    }
+    palette.sand.lerp(SNOW_DUST, SNOW_DUST_SAND);
+  }
   // The shortcut runs between two of the gates, so it is laid out first: the
   // clubhouse, the woods and the boulders all keep off its dirt.
   const shortcut = createShortcut(layout, options.gates);
   const clubhouse = buildClubhouse(layout, palette, shortcut);
+  // The football field every course keeps out in its grounds: its own pitch on
+  // the open rough furthest from the path, clear of the clubhouse. The boulders,
+  // the woods and the grass tufts all keep off its grass.
+  const field = createFootballField(root, layout, { house: clubhouse.spot, snow });
+  // The lighthouse on Cliffside Links' seaward point — null on every other
+  // course — with its walled yard and the signpost pointing to it. It is
+  // raised before the rocks and the woods, so the two keep off its yard.
+  const lighthouse = createLighthouse(root, layout);
+  // The red sandstone buttes a canyon course's loop threads — none on the
+  // other courses. Raised before the rocks and the woods, so the two keep
+  // off them, and solid to the cart and the rivals like a boulder.
+  const buttes = buildButtes(layout, snow);
   const fence = buildFence(layout);
   const signs = buildSigns(layout);
-  const rocks = buildRocks(layout, clubhouse.spot, shortcut);
-  const woods = buildWoods(layout, clubhouse.spot, shortcut);
+  const rocks = buildRocks(layout, clubhouse.spot, shortcut, field, lighthouse, buttes.buttes);
+  const woods = buildWoods(layout, clubhouse.spot, shortcut, snow, field, lighthouse, buttes.buttes);
   const golfers = buildGolfers(layout);
   const hazards = buildHazards(layout, palette);
   root.add(
-    buildGround(theme),
-    buildBackdrop(layout),
+    buildGround(theme, groundY),
+    buildBackdrop(layout, snow, groundY),
     buildTerrain(layout, palette),
-    buildPath(layout),
-    buildTeeBoxes(layout),
+    buildPath(layout, snow),
+    buildTeeBoxes(layout, snow),
     signs.group,
     fence.group,
     hazards.group,
     shortcut ? shortcut.group : new THREE.Group(),
     clubhouse.group,
-    buildTufts(layout),
+    buildTufts(layout, snow, field),
     rocks.group,
+    buttes.group,
     woods.group,
     golfers.group
   );
@@ -73,14 +115,29 @@ export function buildCourse(root, layout, options = {}) {
     fenceSegments: fence.segments,
     trees: woods.trees,
     bushes: woods.bushes,
+    woods: woods.woods,
     rocks: rocks.rocks,
     clubhouse: clubhouse.spot,
+    // The football field cut into the course (see src/course/field.js): its
+    // posts and corner flags are solid, its flags rock on the wind, and the
+    // club members stand on its touchlines.
+    field,
+    // The lighthouse on Cliffside Links (see src/course/lighthouse.js), or
+    // null on every other course: scenery and sound only, with no collider.
+    lighthouse,
+    // The red sandstone buttes of a canyon course, as the circles the cart
+    // and the rivals are pushed out of; none on the other courses.
+    buttes: buttes.buttes,
     // The clubhouse's walls and the hole signs' posts: hard enough that the
     // cart, and the rivals, run into them rather than through them (in
     // src/course/collision.js).
     houseWalls: clubhouse.walls,
-    posts: signs.posts,
+    posts: [...signs.posts, ...(field ? field.posts : [])],
     shortcut,
+    // The flags on the greens, the club's flag on the clubhouse and the flags
+    // at the field's corners: each rocks on its pole with the weather's wind
+    // (in src/wind.js).
+    flags: [...hazards.flags, ...clubhouse.flags, ...(field ? field.flags : [])],
     // The ponds: their ripples are scrolled, their faces tinted with the sky
     // above them and a cart driving in splashes, every frame by the race (in
     // src/scenes/PlayScene.js).
@@ -88,10 +145,12 @@ export function buildCourse(root, layout, options = {}) {
   };
 }
 
-function buildGround(theme) {
+function buildGround(theme, groundY = -6) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), material(theme.ground, 1));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -6;
+  // Under the course's lowest hollow (see layout.groundY), so the far ground
+  // never rises across a valley the cart is driving through.
+  ground.position.y = groundY;
   return ground;
 }
 
@@ -171,10 +230,9 @@ function buildTerrain(layout, palette) {
 /// and the world does not end at the flat brim of the ground plane. They sit
 /// in the fog and take a little of its colour, which is what makes them read
 /// as ground far away rather than as green blobs.
-function buildBackdrop(layout) {
+function buildBackdrop(layout, snow, groundY = -6) {
   const theme = layout.theme;
   const base = Math.max(layout.bounds.x, layout.bounds.z);
-  const groundY = -6;
   const hills = [];
   const count = 30;
 
@@ -200,6 +258,12 @@ function buildBackdrop(layout) {
   const matrix = new THREE.Object3D();
   const near = new THREE.Color(theme.rough);
   const far = new THREE.Color(theme.fog);
+  if (snow) {
+    // The far hills are dusted too, so the skyline reads as the same snowy
+    // course the race is run on rather than as a summer field beyond it.
+    near.lerp(SNOW_DUST, SNOW_DUST_GRASS);
+    far.lerp(SNOW_DUST, 0.2);
+  }
   const color = new THREE.Color();
   hills.forEach((hill, i) => {
     // The sphere is buried most of the way, so only a dome of it shows.
@@ -285,19 +349,34 @@ function groundColor(layout, x, z, out, palette) {
 }
 
 /// The paved cart path itself: concrete with a darker kerb along its edge,
-/// laid on the ground so it rolls over the hills with the grass.
-function buildPath(layout) {
+/// laid on the ground so it rolls over the hills with the grass. Under snow
+/// it goes slushy: a paler, wetter surface with the wheel tracks in it.
+function buildPath(layout, snow) {
   const group = new THREE.Group();
+  const edge = snow ? SNOW_SLUSH_EDGE : new THREE.Color('#b6ae9c');
+  const surface = snow ? SNOW_SLUSH : new THREE.Color('#d9d4c4');
   group.add(
-    ribbon(layout, PATH_HALF_WIDTH + 0.45, 0.02, material('#b6ae9c', 0.95, { side: THREE.DoubleSide })),
-    ribbon(layout, PATH_HALF_WIDTH, 0.045, material('#d9d4c4', 0.9, { side: THREE.DoubleSide }))
+    ribbon(layout, PATH_HALF_WIDTH + 0.45, 0.02, material(edge, 0.95, { side: THREE.DoubleSide })),
+    ribbon(layout, PATH_HALF_WIDTH, 0.045, material(surface, snow ? 0.55 : 0.9, {
+      side: THREE.DoubleSide
+    }))
   );
+  if (snow) {
+    // The wheel tracks the cart leaves in the slush: two wet ribbons down
+    // the path where its tyres run, so the path reads as slush rather than
+    // as pale concrete.
+    const track = material(SNOW_TRACK, 0.4, { side: THREE.DoubleSide });
+    for (const side of [-0.62, 0.62]) {
+      group.add(ribbon(layout, 0.2, 0.055, track, side));
+    }
+  }
   return group;
 }
 
 /// A flat band of ground following the path, `halfWidth` metres either side
-/// of its centre line and `lift` metres above it.
-function ribbon(layout, halfWidth, lift, mat) {
+/// of its centre line and `lift` metres above it. `centre` moves the band
+/// sideways, for a strip laid off the path's middle.
+function ribbon(layout, halfWidth, lift, mat, centre = 0) {
   const count = layout.count;
   const positions = new Float32Array(count * 2 * 3);
   const normals = new Float32Array(count * 2 * 3);
@@ -306,10 +385,10 @@ function ribbon(layout, halfWidth, lift, mat) {
   for (let i = 0; i < count; i++) {
     const p = layout.points[i];
     const n = layout.normals[i];
-    const lx = p.x + n.x * halfWidth;
-    const lz = p.z + n.z * halfWidth;
-    const rx = p.x - n.x * halfWidth;
-    const rz = p.z - n.z * halfWidth;
+    const lx = p.x + n.x * (centre + halfWidth);
+    const lz = p.z + n.z * (centre + halfWidth);
+    const rx = p.x + n.x * (centre - halfWidth);
+    const rz = p.z + n.z * (centre - halfWidth);
     const j = i * 6;
     positions[j] = lx;
     positions[j + 1] = layout.heightAt(lx, lz) + lift;
@@ -375,10 +454,12 @@ function patch(layout, x, z, fx, fz, halfAlong, halfAcross, lift, mat) {
 }
 
 /// The tee boxes beside the path: a patch of shorter grass with two tee
-/// markers at its front, where a golfer would set the ball down.
-function buildTeeBoxes(layout) {
+/// markers at its front, where a golfer would set the ball down. Under snow
+/// the grass of the tee is dusted like the rest of the course.
+function buildTeeBoxes(layout, snow) {
   const group = new THREE.Group();
   const teeColor = new THREE.Color(layout.theme.green).lerp(new THREE.Color('#ffffff'), 0.2);
+  if (snow) teeColor.lerp(SNOW_DUST, SNOW_DUST_GRASS);
   const grassMat = material(teeColor, 0.95, { side: THREE.DoubleSide });
   const postMat = material('#f2f2ea', 0.6);
   const markers = [material('#2d6cdf', 0.5), material('#d94b4b', 0.5)];
@@ -490,10 +571,11 @@ function signTexture(hole, par) {
 }
 
 /// Tufts of rough grass along the shoulders of the path: short dark blades in
-/// one InstancedMesh, so the edges of the fairway read as unmown grass.
-function buildTufts(layout) {
+/// one InstancedMesh, so the edges of the fairway read as unmown grass. Under
+/// snow they pale beneath the dusting like the grass around them.
+function buildTufts(layout, snow, field) {
   const random = seededRandom(4815161);
-  const tints = ['#3a7532', '#458238', '#31682c'];
+  const tints = snow ? SNOW_TUFT_TINTS : ['#3a7532', '#458238', '#31682c'];
   const tufts = [];
   let attempts = 0;
 
@@ -507,6 +589,7 @@ function buildTufts(layout) {
     const x = p.x + n.x * side * offset;
     const z = p.z + n.z * side * offset;
     if (layout.hazards.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + 1.6)) continue;
+    if (nearField(field, x, z, 2)) continue;
     tufts.push({
       x,
       z,
@@ -643,6 +726,7 @@ function buildHazards(layout, palette) {
   const group = new THREE.Group();
   const tiles = [];
   const ponds = [];
+  const flags = [];
   // Smooth enough to catch the sun as a glint, and dark enough to read as deep
   // water rather than a blue disc.
   const waterMat = material('#2b8fd1', 0.16, { metalness: 0.35, emissive: '#0d2233' });
@@ -662,7 +746,9 @@ function buildHazards(layout, palette) {
       const shore = pondShore(layout, hazard);
       part(group, pondGeometry(hazard, shore, 0), waterMat);
       group.add(bank(layout, hazard, sandMat));
-      ponds.push({ x: hazard.x, z: hazard.z, r: hazard.r });
+      // The pond's own middle, its reach and the height its water stands
+      // at: the last is what a cart driving in throws its splash up from.
+      ponds.push({ x: hazard.x, z: hazard.z, r: hazard.r, y: hazard.y });
 
       // A skin of ripples over the water, scrolled by the race so the pond
       // shimmers and catches the light as the cart goes past.
@@ -685,11 +771,50 @@ function buildHazards(layout, palette) {
         rotation: [-Math.PI / 2, 0, 0]
       });
       part(group, new THREE.CylinderGeometry(0.03, 0.03, 2.2, 6), poleMat, [hazard.x, hazard.y + 1.1, hazard.z]);
-      part(group, new THREE.PlaneGeometry(0.7, 0.45), flagMat, [hazard.x + 0.36, hazard.y + 1.95, hazard.z]);
-      // Balls on the putting surface, waiting to be holed.
+      // The flag rides on a pivot at the top of its pole, so the wind can
+      // swing it round the pole rather than about its own middle.
+      const flagPivot = new THREE.Group();
+      flagPivot.position.set(hazard.x, hazard.y + 1.95, hazard.z);
+      group.add(flagPivot);
+      part(flagPivot, new THREE.PlaneGeometry(0.7, 0.45), flagMat, [0.36, 0, 0]);
+      flags.push({ node: flagPivot, phase: hazard.x * 0.13 + hazard.z * 0.17, bias: 0.7 });
+      // Balls on the putting surface, waiting to be holed. Each sits on the
+      // green's own surface, so on a sloping green it rests on the slope.
       for (const [dx, dz] of [[1.6, 1.1], [-2.3, -1.5]]) {
-        part(group, ballGeometry, ballMat, [hazard.x + dx, hazard.y + 0.06, hazard.z + dz]);
+        const bx = hazard.x + dx;
+        const bz = hazard.z + dz;
+        part(group, ballGeometry, ballMat, [bx, layout.heightAt(bx, bz) + 0.06, bz]);
       }
+    }
+    if (hazard.type === 'bunker' && hazard.rim) {
+      // A stone rim: a ring of sandstone blocks set round the sand's edge,
+      // holding the sand in (see Redrock Canyon's stone-rimmed bunker). Low
+      // enough for a cart to drop into the sand over them.
+      const random = seededRandom(48271);
+      const ringR = hazard.r + 0.9;
+      const steps = Math.max(10, Math.round((Math.PI * 2 * ringR) / 2.1));
+      const stoneMat = material(layout.theme.rock ?? '#b0603a', 0.95, { flatShading: true });
+      const stones = new THREE.InstancedMesh(
+        new THREE.IcosahedronGeometry(0.6, 0),
+        stoneMat,
+        steps
+      );
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < steps; i++) {
+        const angle = (i / steps) * Math.PI * 2 + (random() - 0.5) * 0.09;
+        const r = ringR * (0.96 + random() * 0.08);
+        const x = hazard.x + Math.cos(angle) * r;
+        const z = hazard.z + Math.sin(angle) * r;
+        const y = layout.heightAt(x, z);
+        dummy.position.set(x, y + 0.1 + random() * 0.08, z);
+        dummy.rotation.set(random() * 0.7, random() * Math.PI * 2, random() * 0.5);
+        const s = 0.8 + random() * 0.7;
+        dummy.scale.set(s * 1.15, s * 0.6, s * 0.95);
+        dummy.updateMatrix();
+        stones.setMatrixAt(i, dummy.matrix);
+      }
+      stones.instanceMatrix.needsUpdate = true;
+      group.add(stones);
     }
   }
 
@@ -698,21 +823,29 @@ function buildHazards(layout, palette) {
   const mix = new THREE.Color();
   const water = {
     ponds,
-    /// Whether (x, z) is over open water rather than on its bank.
-    contains(x, z) {
+    /// The pond whose open water (x, z) is over, or null when it is over
+    /// none of them: the splash a cart driving in throws up is read from
+    /// the pond — where its middle is and what height its water stands at.
+    pondAt(x, z) {
       for (const pond of ponds) {
         const dx = x - pond.x;
         const dz = z - pond.z;
-        if (dx * dx + dz * dz < (pond.r - 0.5) * (pond.r - 0.5)) return true;
+        if (dx * dx + dz * dz < (pond.r - 0.5) * (pond.r - 0.5)) return pond;
       }
-      return false;
+      return null;
     },
-    /// The ripples drift across every pond, and the water takes the light of
-    /// the sky above it: a pond reflects the sky the race is running under.
-    update(dt, env) {
+    /// Whether (x, z) is over open water rather than on its bank.
+    contains(x, z) {
+      return this.pondAt(x, z) !== null;
+    },
+    /// The ripples drift across every pond, quicker in a gust of wind, and
+    /// the water takes the light of the sky above it: a pond reflects the
+    /// sky the race is running under.
+    update(dt, env, wind = 0) {
+      const chop = 1 + Math.min(1.5, Math.max(0, wind)) * 2.6;
       for (const tile of tiles) {
-        tile.offset.x = (tile.offset.x + dt * 0.012) % 1;
-        tile.offset.y = (tile.offset.y + dt * 0.026) % 1;
+        tile.offset.x = (tile.offset.x + dt * 0.012 * chop) % 1;
+        tile.offset.y = (tile.offset.y + dt * 0.026 * chop) % 1;
       }
       if (!env || !env.skyInto) return;
 
@@ -729,7 +862,7 @@ function buildHazards(layout, palette) {
     }
   };
 
-  return { group, water };
+  return { group, water, flags };
 }
 
 /// A tile of water ripples: thin arcs and dashes of light over nothing, which
@@ -809,11 +942,61 @@ function seededRandom(seed) {
   };
 }
 
+/// The red sandstone buttes a canyon course's loop threads: flat-topped
+/// pillars standing in the rough and the infield, painted in the course's own
+/// rock colour and built on the ground the cart drives on. Each is solid to
+/// the cart and the rivals, like a boulder, and the boulders and the woods
+/// keep off them. Returns `group` for the scene and `buttes`, the circles the
+/// cart is pushed out of (in src/course/collision.js).
+function buildButtes(layout, snow) {
+  const group = new THREE.Group();
+  const buttes = [];
+  const spots = layout.buttes ?? [];
+  if (spots.length === 0) return { group, buttes };
+  const rock = new THREE.Color(layout.theme.rock ?? '#b0603a');
+  if (snow) rock.lerp(SNOW_DUST, 0.3);
+  const rockMat = material(rock, 0.95, { flatShading: true });
+  const capMat = material(rock.clone().lerp(new THREE.Color('#ffffff'), 0.18), 0.95, { flatShading: true });
+
+  for (const spot of spots) {
+    const base = layout.heightAt(spot.x, spot.z);
+    const turn = spot.x * 0.13 + spot.z * 0.07;
+    // The pillar itself: a seven-sided column tapering up to a flat top, sunk
+    // a little into the ground so its foot meets the rising rock.
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(spot.r * 0.68, spot.r, spot.h, 7, 2),
+      rockMat
+    );
+    pillar.position.set(spot.x, base + spot.h / 2 - 1.2, spot.z);
+    pillar.rotation.y = turn;
+    group.add(pillar);
+    // The talus at its foot: a wider, low skirt of broken rock.
+    const skirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(spot.r * 1.04, spot.r * 1.3, spot.h * 0.2, 7, 1),
+      rockMat
+    );
+    skirt.position.set(spot.x, base + spot.h * 0.1 - 0.8, spot.z);
+    skirt.rotation.y = turn + 0.45;
+    group.add(skirt);
+    // A paler cap of stone lying on the flat top.
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(spot.r * 0.6, spot.r * 0.68, spot.h * 0.12, 7, 1),
+      capMat
+    );
+    cap.position.set(spot.x, base + spot.h - 1.2 + spot.h * 0.03, spot.z);
+    cap.rotation.y = turn;
+    group.add(cap);
+
+    buttes.push({ x: spot.x, z: spot.z, radius: spot.r * 0.9 });
+  }
+  return { group, buttes };
+}
+
 /// Boulders scattered off the path, each a squashed, faceted icosahedron. They
 /// carry a collision radius, so a cart that runs into one is pushed back out
 /// rather than through it (in src/course/collision.js). None lands in the
 /// clubhouse's own clearing.
-function buildRocks(layout, clubhouse, shortcut) {
+function buildRocks(layout, clubhouse, shortcut, field, lighthouse, buttes = []) {
   const random = seededRandom(719925);
   const rocks = [];
   let attempts = 0;
@@ -825,6 +1008,9 @@ function buildRocks(layout, clubhouse, shortcut) {
     if (layout.nearest(x, z).dist < TRACK_HALF_WIDTH + 5) continue;
     if (layout.hazards.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + 4)) continue;
     if (nearHouse(clubhouse, x, z, 18)) continue;
+    if (nearField(field, x, z, 4)) continue;
+    if (nearLighthouse(lighthouse, x, z, 5)) continue;
+    if (nearButtes(buttes, x, z, 4)) continue;
     if (shortcut && shortcut.distanceTo(x, z) < 4) continue;
 
     const scale = 0.7 + random() * 0.9;
@@ -841,7 +1027,9 @@ function buildRocks(layout, clubhouse, shortcut) {
   }
 
   const group = new THREE.Group();
-  const rockMat = material('#8d939e', 0.95, { flatShading: true });
+  // The boulders take the course's own rock colour when its palette names
+  // one — the red sandstone of a canyon — and the grey stone of the rest.
+  const rockMat = material(layout.theme.rock ?? '#8d939e', 0.95, { flatShading: true });
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), rockMat, rocks.length);
   const matrix = new THREE.Object3D();
   rocks.forEach((rock, i) => {
@@ -861,10 +1049,15 @@ function buildRocks(layout, clubhouse, shortcut) {
 /// a tree every few metres. Every trunk, crown and shrub is instanced, so a few
 /// hundred of them cost a handful of draw calls. The trunks carry the collision
 /// radius a cart is pushed out of (in src/course/collision.js).
-function buildWoods(layout, clubhouse, shortcut) {
+function buildWoods(layout, clubhouse, shortcut, snow, field, lighthouse, buttes = []) {
   const random = seededRandom(20240607);
   const theme = layout.theme;
-  const tints = theme.trees;
+  const baseTints = theme.trees;
+  // A dusting of snow pales the crowns and the shrubs, so the woods read as
+  // snow-laden rather than as summer green.
+  const tints = snow
+    ? baseTints.map((tint) => new THREE.Color(tint).lerp(SNOW_DUST, SNOW_DUST_TREE).getStyle())
+    : baseTints;
   const total = theme.treeCount;
   const round = [];
   const pine = [];
@@ -882,6 +1075,9 @@ function buildWoods(layout, clubhouse, shortcut) {
     if (layout.nearest(x, z).dist < TRACK_HALF_WIDTH + 11) continue;
     if (layout.hazards.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + 9)) continue;
     if (nearHouse(clubhouse, x, z, 30)) continue;
+    if (nearField(field, x, z, 24)) continue;
+    if (nearLighthouse(lighthouse, x, z, 16)) continue;
+    if (nearButtes(buttes, x, z, 14)) continue;
     if (shortcut && shortcut.distanceTo(x, z) < 12) continue;
     if (groves.some((g) => Math.hypot(x - g.x, z - g.z) < g.r + 14)) continue;
     groves.push({ x, z, r: 12 + random() * 16 });
@@ -907,6 +1103,9 @@ function buildWoods(layout, clubhouse, shortcut) {
     if (layout.nearest(x, z).dist < TRACK_HALF_WIDTH + 7) continue;
     if (layout.hazards.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + 5)) continue;
     if (nearHouse(clubhouse, x, z, 24)) continue;
+    if (nearField(field, x, z, 8)) continue;
+    if (nearLighthouse(lighthouse, x, z, 8)) continue;
+    if (nearButtes(buttes, x, z, 6)) continue;
     if (shortcut && shortcut.distanceTo(x, z) < 8) continue;
 
     const tree = {
@@ -915,7 +1114,14 @@ function buildWoods(layout, clubhouse, shortcut) {
       y: layout.heightAt(x, z),
       s: 0.8 + random() * 0.6,
       r: random() * Math.PI * 2,
-      tint: Math.floor(random() * tints.length)
+      tint: Math.floor(random() * tints.length),
+      // The shudder a knock leaves in the trunk and the crown: how hard it is
+      // still shaking, how long it has left, when it was last struck and the
+      // beat of its own shake (in src/leaves.js).
+      shake: 0,
+      hitTimer: 0,
+      hitLast: -1,
+      phase: random() * Math.PI * 2
     };
     (random() < theme.pine ? pine : round).push(tree);
   }
@@ -942,6 +1148,9 @@ function buildWoods(layout, clubhouse, shortcut) {
     if (layout.nearest(x, z).dist < TRACK_HALF_WIDTH + 3.5) continue;
     if (layout.hazards.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + 3)) continue;
     if (nearHouse(clubhouse, x, z, 20)) continue;
+    if (nearField(field, x, z, 7)) continue;
+    if (nearLighthouse(lighthouse, x, z, 5)) continue;
+    if (nearButtes(buttes, x, z, 4)) continue;
     if (shortcut && shortcut.distanceTo(x, z) < 5) continue;
     bushes.push({
       x,
@@ -954,25 +1163,41 @@ function buildWoods(layout, clubhouse, shortcut) {
   }
 
   const group = new THREE.Group();
-  const trunkMat = material('#6b4a2b', 0.95);
+  const trunkColor = snow
+    ? new THREE.Color('#6b4a2b').lerp(SNOW_DUST, 0.22)
+    : new THREE.Color('#6b4a2b');
+  const trunkMat = material(trunkColor, 0.95);
   const canopyMat = material('#ffffff', 0.9, { flatShading: true });
   // A shrub is a low, faceted bush: the sphere it is cut from is squashed, so
   // it grows out of the ground rather than sitting on it as a ball.
   const shrub = new THREE.IcosahedronGeometry(1, 0);
   shrub.scale(1, 0.68, 1);
+  const roundTrunk = instance(round, new THREE.CylinderGeometry(0.28, 0.4, 3.2, 8), trunkMat, 1.6, null);
+  const roundCanopy = instance(round, new THREE.IcosahedronGeometry(2.2, 1), canopyMat, 4.4, tints);
+  // A second, smaller crown on top: one blob reads as a lollypop, two as a
+  // tree.
+  const roundTop = instance(round, new THREE.IcosahedronGeometry(1.5, 1), canopyMat, 6.0, tints);
+  const pineTrunk = instance(pine, new THREE.CylinderGeometry(0.25, 0.35, 3.0, 8), trunkMat, 1.5, null);
+  const pineCanopy = instance(pine, new THREE.ConeGeometry(1.9, 5, 8), canopyMat, 4.5, tints);
+  // The layered tip of the conifer.
+  const pineTip = instance(pine, new THREE.ConeGeometry(1.25, 3.4, 8), canopyMat, 6.1, tints);
   group.add(
-    instance(round, new THREE.CylinderGeometry(0.28, 0.4, 3.2, 8), trunkMat, 1.6, null),
-    instance(round, new THREE.IcosahedronGeometry(2.2, 1), canopyMat, 4.4, tints),
-    // A second, smaller crown on top: one blob reads as a lollypop, two as a
-    // tree.
-    instance(round, new THREE.IcosahedronGeometry(1.5, 1), canopyMat, 6.0, tints),
-    instance(pine, new THREE.CylinderGeometry(0.25, 0.35, 3.0, 8), trunkMat, 1.5, null),
-    instance(pine, new THREE.ConeGeometry(1.9, 5, 8), canopyMat, 4.5, tints),
-    // The layered tip of the conifer.
-    instance(pine, new THREE.ConeGeometry(1.25, 3.4, 8), canopyMat, 6.1, tints),
+    roundTrunk, roundCanopy, roundTop,
+    pineTrunk, pineCanopy, pineTip,
     instance(bushes, shrub, canopyMat, 0.42, tints)
   );
-  return { group, trees: [...round, ...pine], bushes };
+  return {
+    group,
+    trees: [...round, ...pine],
+    bushes,
+    // The trunks and crowns themselves, so a tree the cart crashes into can
+    // shudder and shake its leaves loose (in src/leaves.js).
+    woods: {
+      roundCount: round.length,
+      roundTrunk, roundCanopy, roundTop,
+      pineTrunk, pineCanopy, pineTip
+    }
+  };
 }
 
 /// One InstancedMesh for a list of placed copies: each { x, y, z, s, r, tint }.
@@ -993,9 +1218,10 @@ function instance(list, geometry, mat, lift, tints) {
   return mesh;
 }
 
-/// The people out on the course: pairs waiting by the path and walking the
-/// fairways, one over a ball on a tee box, and one lining up a putt on the
-/// green. Each carries their own soft shadow on the grass beside them.
+/// The people out on the course, each playing golf: pairs standing over
+/// their balls beside the path, one over a ball on a tee box, and one
+/// rolling a putt at the hole on the green. Each carries their own soft
+/// shadow on the grass beside them.
 function buildGolfers(layout) {
   const group = new THREE.Group();
   const golfers = [];
@@ -1005,8 +1231,8 @@ function buildGolfers(layout) {
     golfers.push(golfer);
   };
 
-  // Two golfers waiting by the path near the start, one practising a swing
-  // and one of them in shorts under a white cap.
+  // Two golfers playing beside the path near the start, one of them in
+  // shorts under a white cap.
   add(beside(layout, 40, 7, {
     shirt: '#f2f2f2', pants: '#4b5563', hair: '#8e8a86', skin: '#e8b48c', phase: 0
   }));
@@ -1049,10 +1275,12 @@ function buildGolfers(layout) {
     scale: 1.04, phase: 5.2
   }));
 
-  // One lining up a putt on the green, facing the flag.
+  // One lining up a putt on the green, facing the flag: their shot is a
+  // putt rolled across the green at the hole under the flag.
   const green = layout.hazards.find((h) => h.type === 'green');
   add(placeGolfer(layout, {
-    shirt: '#2d6cdf', pants: '#e5e7eb', hair: '#111111', cap: '#f97316', phase: 2
+    shirt: '#2d6cdf', pants: '#e5e7eb', hair: '#111111', cap: '#f97316', phase: 2,
+    putting: true, hole: { x: green.x, z: green.z }
   }, green.x + green.r + 2.5, green.z, -1, 0));
 
   return { group, golfers };
@@ -1170,9 +1398,14 @@ function buildClubhouse(layout, palette, shortcut) {
   }
 
   // The club's flag at the end of the veranda, where it can be seen from the
-  // far side of the course.
+  // far side of the course. It hangs off a pivot at the top of its pole so
+  // the wind can swing it round the pole (in src/wind.js).
   part(house, new THREE.CylinderGeometry(0.09, 0.09, 7, 8), poleMat, [8.6, 4.85, 9.4]);
-  part(house, new THREE.PlaneGeometry(1.6, 1.0), flagMat, [9.45, 7.4, 9.4]);
+  const clubFlag = new THREE.Group();
+  clubFlag.position.set(8.6, 7.4, 9.4);
+  house.add(clubFlag);
+  part(clubFlag, new THREE.PlaneGeometry(1.6, 1.0), flagMat, [0.85, 0, 0]);
+  const flags = [{ node: clubFlag, phase: 1.7, bias: 1 }];
 
   // The board over the door, with the club's name on it.
   const board = new THREE.Mesh(
@@ -1209,7 +1442,14 @@ function buildClubhouse(layout, palette, shortcut) {
     return { ax: from.x, az: from.z, bx: to.x, bz: to.z, reach: 0.25 };
   });
 
-  return { group, spot, walls };
+  // The building's stone, walls, timber and roof are merged where they share
+  // a finish — one vertex-coloured mesh between them — so the clubhouse costs
+  // a handful of draw calls rather than one for every plank and pane of glass
+  // it is built from. The windows, the board over the door and the flag keep
+  // their own materials.
+  mergeModel(house);
+
+  return { group, spot, walls, flags };
 }
 
 /// The open patch the clubhouse stands on: the spot inside the course that is
@@ -1255,6 +1495,42 @@ function clearance(layout, x, z) {
 /// and boulders keep out of.
 function nearHouse(spot, x, z, reach) {
   return Boolean(spot) && Math.hypot(x - spot.x, z - spot.z) < reach;
+}
+
+/// Whether (x, z) is inside the lighthouse's walled yard or within `reach`
+/// metres of its wall, which the trees, the shrubs and the boulders keep off
+/// so the tower stands clear on its headland. `lighthouse` is what
+/// createLighthouse returned, or null on a course without one.
+function nearLighthouse(lighthouse, x, z, reach) {
+  if (!lighthouse) return false;
+  return Math.hypot(x - lighthouse.spot.x, z - lighthouse.spot.z) < lighthouse.spot.r + reach;
+}
+
+/// Whether (x, z) is on a sandstone butte or within `reach` metres of one,
+/// which the boulders, the trees and the shrubs keep off so the pillars stand
+/// clear in the rough. `buttes` is the list buildButtes returned, empty on a
+/// course with none.
+function nearButtes(buttes, x, z, reach) {
+  for (const butte of buttes) {
+    if (Math.hypot(x - butte.x, z - butte.z) < butte.radius + reach) return true;
+  }
+  return false;
+}
+
+/// Whether (x, z) is on a course's football field or within `reach` metres of
+/// its paint, which the trees, the shrubs, the boulders and the tufts keep off
+/// so the field reads as mown grass rather than as rough with a pitch painted
+/// on it. `field` is what createFootballField returned, or null.
+function nearField(field, x, z, reach) {
+  if (!field) return false;
+  const dx = x - field.spot.x;
+  const dz = z - field.spot.z;
+  const cos = Math.cos(field.spot.yaw);
+  const sin = Math.sin(field.spot.yaw);
+  // The field's own axes: `u` up its length, `v` across it.
+  const u = dx * sin + dz * cos;
+  const v = dx * cos - dz * sin;
+  return Math.abs(u) < FIELD_HALF_X + reach && Math.abs(v) < FIELD_HALF_Z + reach;
 }
 
 /// A board's face: the title in cream on a dark green board, and the line

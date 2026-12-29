@@ -5,7 +5,7 @@
 // before it has been driven under.
 
 import * as THREE from 'three';
-import { material, part } from '../models/parts.js';
+import { material, part, mergePieces } from '../models/parts.js';
 
 export const CHECKPOINT_COUNT = 10;
 export const GATE_HALF_WIDTH = 6.5;
@@ -32,8 +32,10 @@ export function buildCheckpoints(root, layout) {
   // (in src/course/collision.js).
   const posts = [];
   // One materials set per gate, so the next gate can be lit while the rest
-  // stay quiet green.
+  // stay quiet green. The banners are kept so the weather's wind can rock
+  // them on their poles (updateGateWind below).
   const mats = [];
+  const banners = [];
   for (let k = 0; k < CHECKPOINT_COUNT; k++) {
     const bannerMat = new THREE.MeshStandardMaterial({
       map: bannerTexture(),
@@ -74,9 +76,13 @@ export function buildCheckpoints(root, layout) {
     gate.rotation.y = Math.atan2(t.x, t.z) + Math.PI;
     group.add(gate);
 
-    part(gate, postGeometry, postMat, [-GATE_HALF_WIDTH, POST_HEIGHT / 2, 0]);
-    part(gate, postGeometry, postMat, [GATE_HALF_WIDTH, POST_HEIGHT / 2, 0]);
-    part(gate, bannerGeometry, bannerMat, [0, BANNER_CENTRE_Y, 0]);
+    // The gate's pair of posts is one white and merges into a single mesh,
+    // so a gate costs a draw call less between them.
+    mergePieces(gate, postMat, [
+      { geometry: postGeometry, position: [-GATE_HALF_WIDTH, POST_HEIGHT / 2, 0] },
+      { geometry: postGeometry, position: [GATE_HALF_WIDTH, POST_HEIGHT / 2, 0] }
+    ]);
+    banners.push(part(gate, bannerGeometry, bannerMat, [0, BANNER_CENTRE_Y, 0]));
 
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 26, 14, 1, true), beamMat);
     beam.position.y = 13;
@@ -88,9 +94,24 @@ export function buildCheckpoints(root, layout) {
   root.add(group);
   gates.Groups = group.children;
   gates.mats = mats;
+  gates.banners = banners;
   gates.postMat = postMat;
   gates.posts = posts;
   return gates;
+}
+
+/// Rocks every banner on its poles with the weather's wind: a gust rolls and
+/// twists the cloth a little, the way a banner strung between two posts
+/// catches it, while a calm morning lets them hang straight.
+export function updateGateWind(gates, strength, time) {
+  if (!gates.banners) return;
+  const wind = Math.min(1.5, Math.max(0, strength));
+  gates.banners.forEach((banner, i) => {
+    const roll = Math.sin(time * 2.5 + i * 1.7) * 0.6 + Math.sin(time * 4.3 + i * 0.9) * 0.4;
+    const twist = Math.sin(time * 1.9 + i * 2.3) * 0.7 + Math.sin(time * 3.1 + i * 0.5) * 0.3;
+    banner.rotation.z = wind * 0.05 * roll;
+    banner.rotation.y = wind * 0.045 * twist;
+  });
 }
 
 /// Lights and dims the gates from the race state: the next gate pulses gold,

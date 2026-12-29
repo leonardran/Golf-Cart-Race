@@ -20,9 +20,21 @@ const NORMAL_SIZE = 132; // css pixels of the corner map
 const ENLARGED_SIZE = 300; // css pixels when enlarged
 const ENLARGE_SECONDS = 2.6; // how long the big map stays up
 const TINY_PANEL = 380; // min(width, height) below which the map hides
+const DRAW_INTERVAL = 1 / 30; // s between redraws: thirty frames a second is smooth at this size
 const MAP_EDGE = 8; // css pixels of margin inside the map
 const WORLD_PAD = 12; // metres of margin between the course and the map edge
-const HAZARD_COLORS = { pond: '#2b8fd1', bunker: '#e8cc8a', green: '#7fd05c' };
+// What the hazards are painted in: a pond's blue, a bunker's sand and a
+// green's light turf. The course picker's map paints them the same way.
+export const HAZARD_COLORS = { pond: '#2b8fd1', bunker: '#e8cc8a', green: '#7fd05c' };
+
+// What the shortcut and the slalom's cones are painted in: the map's own
+// paper ink, so they read as part of the course rather than as hazards —
+// an earthier ink for the shortcut's trail, the paper's own for the cones,
+// which take the map's gold while the run is being threaded.
+const PAPER_INK = 'rgba(240, 234, 210, 0.9)';
+const EARTH_INK = 'rgba(196, 170, 118, 0.95)';
+const GOLD_INK = '#ffcf3d';
+const CONE_MARK = 3.2; // css pixels a cone mark reaches from its middle
 
 export class Minimap {
   constructor(layout, scene) {
@@ -41,6 +53,7 @@ export class Minimap {
     this.enlarged = false;
     this.enlargeTimer = 0;
     this.elapsed = 0;
+    this.drawTimer = 0;
     this.hidden = false;
 
     // The course never changes, so it is drawn once into this and blitted.
@@ -120,6 +133,16 @@ export class Minimap {
       minZ = Math.min(minZ, hazard.z - hazard.r);
       maxZ = Math.max(maxZ, hazard.z + hazard.r);
     }
+    // The shortcut's trail, so its dirt is never left off the edge of the map.
+    const shortcut = this.scene.shortcut;
+    if (shortcut) {
+      for (const p of [shortcut.from, shortcut.to, ...shortcut.centre]) {
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minZ = Math.min(minZ, p.z);
+        maxZ = Math.max(maxZ, p.z);
+      }
+    }
     this.bounds = {
       x: minX - WORLD_PAD,
       z: minZ - WORLD_PAD,
@@ -180,6 +203,12 @@ export class Minimap {
       if (this.enlargeTimer <= 0) this.setEnlarged(false);
     }
     if (this.hidden) return;
+    // The map is redrawn at thirty frames a second rather than every frame:
+    // the cart's arrow and the gates' pulse read the same at that pace, and
+    // the canvas is spared the work of a second clear between them.
+    this.drawTimer += dt;
+    if (this.drawTimer < DRAW_INTERVAL) return;
+    this.drawTimer = 0;
     this.draw();
   }
 
@@ -242,6 +271,29 @@ export class Minimap {
     ctx.stroke();
     ctx.setLineDash([]);
 
+    // The shortcut: a narrow dashed trail of earth between the two gates it
+    // runs between, in the map's own ink so the dirt reads apart from the
+    // road and is there to be seen before the cart comes to it.
+    const shortcut = this.scene.shortcut;
+    if (shortcut) {
+      ctx.beginPath();
+      this.toMapInto(shortcut.from.x, shortcut.from.z, this._point);
+      ctx.moveTo(this._point.x, this._point.y);
+      for (const p of shortcut.centre) {
+        this.toMapInto(p.x, p.z, this._point);
+        ctx.lineTo(this._point.x, this._point.y);
+      }
+      this.toMapInto(shortcut.to.x, shortcut.to.z, this._point);
+      ctx.lineTo(this._point.x, this._point.y);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = EARTH_INK;
+      ctx.lineWidth = Math.max(1.6, shortcut.halfWidth * 2 * this.scale);
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     this.staticSize = size;
   }
 
@@ -252,6 +304,27 @@ export class Minimap {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, size, size);
     ctx.drawImage(this.static, 0, 0, size, size);
+
+    // The slalom's cone marks: a small mark either side of the path where
+    // each cone still stands, in the map's paper ink, turning gold while the
+    // run is being threaded as the next gate does.
+    const slalom = scene.slalom;
+    if (slalom && Array.isArray(slalom.cones) && slalom.cones.length > 0) {
+      ctx.fillStyle = slalom.threading ? GOLD_INK : PAPER_INK;
+      ctx.strokeStyle = 'rgba(24, 28, 20, 0.8)';
+      ctx.lineWidth = 1;
+      for (const cone of slalom.cones) {
+        if (!cone.standing) continue;
+        this.toMapInto(cone.x, cone.z, this._point);
+        ctx.beginPath();
+        ctx.moveTo(this._point.x, this._point.y - CONE_MARK);
+        ctx.lineTo(this._point.x + CONE_MARK * 0.85, this._point.y + CONE_MARK * 0.8);
+        ctx.lineTo(this._point.x - CONE_MARK * 0.85, this._point.y + CONE_MARK * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
 
     // Checkpoint gates as spans across the path, the next one in gold.
     const gates = scene.gates;

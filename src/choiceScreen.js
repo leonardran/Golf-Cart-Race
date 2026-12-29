@@ -11,7 +11,7 @@
 import { hasTouchScreen } from './controls.js';
 
 export class ChoiceScreen {
-  constructor({ title, hint = '', onBack = null }) {
+  constructor({ title, hint = '', onBack = null, extra = null }) {
     this.onBack = onBack;
     this.element = document.createElement('div');
     this.element.className = 'choice-screen';
@@ -21,6 +21,7 @@ export class ChoiceScreen {
 
     const panel = document.createElement('div');
     panel.className = 'choice-panel';
+    this.panel = panel;
 
     const head = document.createElement('div');
     head.className = 'choice-head';
@@ -45,6 +46,10 @@ export class ChoiceScreen {
     this.grid.className = 'choice-grid';
 
     panel.append(head, this.grid);
+
+    // A row of its own under the grid, for a screen that has a choice the
+    // grid does not hold — the shared laps of every series.
+    if (extra) panel.appendChild(extra);
 
     // The one line under the grid saying how a choice is made, in the words
     // of the input the player has.
@@ -75,12 +80,18 @@ export class ChoiceScreen {
     else this.hide();
   }
 
+  /// Opens the screen and says so, so the start screen frames its cart in the
+  /// room the card leaves it.
   show() {
+    if (!this.element.hidden) return;
     this.element.hidden = false;
+    window.dispatchEvent(new Event('choice-screen'));
   }
 
   hide() {
+    if (this.element.hidden) return;
     this.element.hidden = true;
+    window.dispatchEvent(new Event('choice-screen'));
   }
 
   get isOpen() {

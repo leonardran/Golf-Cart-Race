@@ -77,7 +77,7 @@ html, body {
    safety car's card still show when they are called. An inline display a
    control sets for itself (a map button while the map shows, an item button
    while none is held) comes back as it was the moment the class is taken off. */
-#hud.controls-hidden > *:not(.controls-toggle):not(.pause-screen):not(.choice-screen):not(.shop-screen):not(.cabinet-screen):not(.weather-panel):not(.safety-popup) {
+#hud.controls-hidden > *:not(.controls-toggle):not(.pause-screen):not(.choice-screen):not(.shop-screen):not(.cabinet-screen):not(.challenge-screen):not(.ledger-screen):not(.hall-screen):not(.scorebook-screen):not(.garage-screen):not(.bignumbers-screen):not(.wildlife-screen):not(.weather-panel):not(.safety-popup):not(.photo-finish):not(.photo-flash):not(.ball-flash) {
   display: none !important;
 }
 
@@ -162,31 +162,206 @@ html, body {
   text-align: center;
 }
 
+/* The title is a sticker slapped on the sky: cream letters with a thick
+   dark green outline, "Race" picked out in the clubhouse's gold, tilted a
+   touch and dropped onto the course with its own shadow. */
 .start-title {
-  font-size: 32px;
+  font-size: clamp(34px, 9.6vw, 46px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.06;
+  letter-spacing: -0.9px;
+  color: #fff8e2;
+  -webkit-text-stroke: 6px #143022;
+  paint-order: stroke fill;
+  transform: rotate(-2deg);
+  filter: drop-shadow(0 3px 0 rgba(8, 24, 15, 0.5))
+          drop-shadow(0 9px 14px rgba(6, 18, 31, 0.35));
+  white-space: nowrap;
+  animation: start-title-bounce 4.2s ease-in-out infinite;
+}
+
+@keyframes start-title-bounce {
+  0%, 100% { transform: rotate(-2deg) translateY(0); }
+  50% { transform: rotate(-1.4deg) translateY(-3px) scale(1.02); }
+}
+
+/* The start gantry's lamps under the title: three bulbs that burn red one
+   after another and all flash green, over and over, so the screen opens
+   like a grid counting down to a race. */
+.start-lights {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(11, 18, 28, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 220, 0.16), 0 4px 10px rgba(6, 18, 31, 0.3);
+}
+
+.start-lights i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2b0d0f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.start-lights i:nth-child(1) { animation: start-lamp-1 5.2s linear infinite; }
+.start-lights i:nth-child(2) { animation: start-lamp-2 5.2s linear infinite; }
+.start-lights i:nth-child(3) { animation: start-lamp-3 5.2s linear infinite; }
+
+@keyframes start-lamp-1 {
+  0%, 0.6% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  1%, 14.4% { background: #ff4032; box-shadow: 0 0 12px 2px rgba(255, 64, 50, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+  15.5%, 49% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  50%, 68% { background: #35e266; box-shadow: 0 0 14px 3px rgba(53, 226, 102, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+  69.5%, 100% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+}
+
+@keyframes start-lamp-2 {
+  0%, 16% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  16.6%, 31.3% { background: #ff4032; box-shadow: 0 0 12px 2px rgba(255, 64, 50, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+  32.5%, 49% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  50%, 68% { background: #35e266; box-shadow: 0 0 14px 3px rgba(53, 226, 102, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+  69.5%, 100% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+}
+
+@keyframes start-lamp-3 {
+  0%, 32.5% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  33.1%, 48% { background: #ff4032; box-shadow: 0 0 12px 2px rgba(255, 64, 50, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+  49.2%, 49.6% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  50%, 68% { background: #35e266; box-shadow: 0 0 14px 3px rgba(53, 226, 102, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+  69.5%, 100% { background: #2b0d0f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+}
+
+.start-title-race { color: #ffc531; }
+
+/* The tagline hangs under the title as a small paper ticket. */
+.start-tagline {
+  margin-top: 9px;
+  padding: 3px 12px 4px;
+  border-radius: 999px;
+  background: rgba(251, 247, 236, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(20, 38, 28, 0.14), 0 3px 8px rgba(6, 18, 31, 0.2);
+  font-size: 11px;
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.4px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1f4030;
+}
+
+/* The racer's name: a paper pill under the tagline with a user's head on
+   it and a line to write a name on, so the racer can be named at the start.
+   The line is the one part of the menu that takes the letters of the
+   keyboard, and the name Léonard shows its note beside it. */
+.start-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 12px 4px 9px;
+  border-radius: 999px;
+  background: rgba(251, 247, 236, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(20, 38, 28, 0.14), 0 3px 8px rgba(6, 18, 31, 0.2);
+  pointer-events: auto;
+  cursor: text;
+}
+
+.start-name-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background-image: var(--icon-user);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.start-name-input {
+  width: clamp(86px, 30vw, 128px);
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: 800 14px/1.3 -apple-system, system-ui, sans-serif;
+  color: #141b26;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
+}
+
+.start-name-input::placeholder { color: #7c8a99; font-weight: 700; }
+
+/* The note that Léonard has opened everything: it sits in the line's own
+   green, so the unlock reads at a glance. */
+.start-name-note {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #1f6a3a;
+  white-space: nowrap;
+}
+
+.start-name.is-all-access {
+  box-shadow: inset 0 0 0 2px #2f9e4f, 0 3px 8px rgba(6, 18, 31, 0.2);
+}
+
+/* The weather and the time of day the race will run under: rolled at random
+   for every race and shown here as a paper card with its icon, so the sky
+   the race is held in is seen before the race is started. */
+.start-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 13px 5px 10px;
+  border-radius: 999px;
+  background: rgba(251, 247, 236, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(20, 38, 28, 0.14), 0 3px 8px rgba(6, 18, 31, 0.2);
+}
+
+.start-weather-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.start-weather .hud-text {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   color: #141b26;
 }
 
-.start-tagline {
-  font-size: 13px;
-  font-weight: 600;
-  color: #2f4a5e;
-}
-
+/* The best time on the course, in a paper card of its own with the flag
+   beside it; a course with no time yet keeps the card in a quieter ink. */
 .start-best {
-  margin-top: 4px;
-  font-size: 16px;
-  font-weight: 700;
+  margin-top: 7px;
+  padding: 5px 14px 5px 33px;
+  border-radius: 999px;
+  background-color: #fbf7ec;
+  background-image: var(--icon-flag);
+  background-position: 11px center;
+  background-repeat: no-repeat;
+  background-size: 15px 15px;
+  box-shadow: inset 0 0 0 1px rgba(20, 38, 28, 0.14), 0 4px 10px rgba(6, 18, 31, 0.22);
+  font: 800 15px/1.25 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   color: #141b26;
 }
 
 .start-best.is-empty {
-  font-size: 14px;
-  font-weight: 600;
-  color: #2f4a5e;
+  padding-left: 14px;
+  background-image: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #44566a;
 }
 
 /* The recent races on the start screen: one small time in each pill, so the
@@ -231,15 +406,41 @@ html, body {
 }
 
 /* The way into the race: a gold disc under the card, the play symbol in dark
-   ink so it reads on the gold in either appearance. */
+   ink so it reads on the gold in either appearance, with a ring of light
+   beating out of it so it reads as the thing to press. */
 .start-play {
-  width: 76px;
-  height: 76px;
+  width: 86px;
+  height: 86px;
   background-color: #f2b21c;
-  background-size: 44%;
+  background-size: 42%;
   box-shadow: 0 10px 26px rgba(6, 18, 31, 0.4),
               inset 0 -3px 0 rgba(120, 74, 0, 0.3);
+  animation: start-play-beat 1.9s ease-in-out infinite;
   pointer-events: auto;
+}
+
+@keyframes start-play-beat {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 211, 77, 0.6), 0 10px 26px rgba(6, 18, 31, 0.4),
+                inset 0 -3px 0 rgba(120, 74, 0, 0.3);
+  }
+  55% {
+    box-shadow: 0 0 0 16px rgba(255, 211, 77, 0), 0 12px 28px rgba(6, 18, 31, 0.42),
+                inset 0 -3px 0 rgba(120, 74, 0, 0.3);
+  }
+}
+
+/* What the race about to start will run — the cart, the course and the
+   series picked — in one dark green pill over the play button. */
+.start-picks {
+  max-width: 100%;
+  padding: 4px 13px 5px;
+  border-radius: 999px;
+  background: rgba(18, 42, 30, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 220, 0.2), 0 4px 10px rgba(6, 18, 31, 0.28);
+  font: 700 12px/1.4 -apple-system, system-ui, sans-serif;
+  color: #fff6dc;
+  text-align: center;
 }
 
 .start-hint {
@@ -264,7 +465,7 @@ html, body {
     text-align: left;
   }
 
-  .start-title { font-size: 27px; }
+  .start-title { font-size: 40px; }
   .start-recent { justify-content: flex-start; }
 
   .start-dock {
@@ -285,20 +486,25 @@ html, body {
 
   .choice-visual { width: 34px; height: 34px; }
   .choice-value { font-size: 15px; }
-  .start-play { width: 62px; height: 62px; }
+  .start-play { width: 72px; height: 72px; }
 }
 
 /* A short panel — a phone on its side — tightens the title so the cart has
    the room it needs, and drops the recent races below it. */
 @media (max-height: 400px) {
   .start-head { top: calc(env(safe-area-inset-top) + 10px); }
-  .start-title { font-size: 22px; }
-  .start-tagline { font-size: 12px; }
-  .start-best { margin-top: 2px; font-size: 14px; }
+  .start-lights { display: none; }
+  .start-name { margin-top: 3px; padding: 2px 9px 3px 7px; }
+  .start-name-input { font-size: 12px; }
+  .start-name-note { display: none !important; }
+  .start-title { font-size: 26px; -webkit-text-stroke-width: 4px; }
+  .start-tagline { margin-top: 3px; padding: 2px 9px 3px; font-size: 10px; }
+  .start-best { margin-top: 4px; padding: 3px 10px 3px 27px; font-size: 13px; background-size: 12px 12px; background-position: 8px center; }
   .start-recent { display: none; }
   .choice-row { padding: 4px 8px 4px 6px; }
   .choice-visual { width: 30px; height: 30px; }
-  .start-play { width: 54px; height: 54px; }
+  .start-picks { padding: 2px 10px 3px; font-size: 11px; }
+  .start-play { width: 56px; height: 56px; }
 }
 
 /* A shorter phone — one that only just holds the whole card — tightens the
@@ -308,36 +514,51 @@ html, body {
   .choice-visual { width: 30px; height: 30px; }
   .choice-value { font-size: 13px; }
   .choice-go { width: 14px; height: 14px; }
-  .start-play { width: 60px; height: 60px; }
+  .start-play { width: 66px; height: 66px; }
   .start-dock { gap: 6px; }
 }
 
-/* A screen of its own for one choice: a card over the dimmed course with
-   every option in it, in the same paper the start menu is made of. Sized for
-   a thumb, and it scrolls when a short panel cannot hold every card. */
+/* A screen of its own for one choice: a small card that leaves the world it
+   changes in view — along the bottom on a tall panel and down the side the
+   start dock leaves free on a wide one — so the cart, the driver and the course
+   can be seen changing as each is picked. The course behind is dimmed only a
+   touch, and the card scrolls when a short panel cannot hold every option. */
 .choice-screen {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 16px;
-  background: color-mix(in srgb, #06121f 62%, transparent);
+  padding: 10px 10px calc(env(safe-area-inset-bottom) + 10px);
+  background: color-mix(in srgb, #06121f 22%, transparent);
   pointer-events: auto;
 }
 
 .choice-screen[hidden] { display: none; }
 
 .choice-panel {
-  width: min(560px, 100%);
-  max-height: 100%;
+  width: min(400px, 100%);
+  max-height: min(46vh, 100%);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 16px 16px 14px;
+  padding: 12px 12px 10px;
   border-radius: 22px;
   background: #fbf7ec;
   color: #141b26;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .choice-screen {
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: calc(env(safe-area-inset-right) + 16px);
+  }
+
+  .choice-panel {
+    width: min(340px, 46%);
+    max-height: calc(100% - 32px);
+  }
 }
 
 .choice-head {
@@ -413,9 +634,16 @@ html, body {
 .choice-card-body { height: 52%; }
 .choice-card-band { height: 24%; }
 
-/* A course's chip: its fairway, with its rough along the bottom. */
-.choice-card-course { justify-content: flex-end; }
-.choice-card-course-band { height: 34%; }
+/* A course's card: the whole track as a small map, in the course's own
+   greens, so the shape of the track reads before it is picked. */
+.choice-card-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.18);
+  pointer-events: none;
+}
 
 /* A driver's card: a round face of fur, its cap over the brows and its polo
    at the chin. */
@@ -445,6 +673,27 @@ html, body {
 
 .choice-card-name { font-size: 15px; font-weight: 700; color: #141b26; }
 .choice-card-kind { font-size: 12px; font-weight: 600; color: #5d6a7a; }
+
+/* The practice ground's card: a small gold tag beside its name and a gold
+   ring round its map, so the course that holds every feature to practise
+   on reads at a glance. */
+.choice-card-practice {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #b7791f;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.choice-card.is-practice .choice-card-map {
+  box-shadow: inset 0 0 0 2px #b7791f;
+}
 
 /* A course card's record: the best time run on that course on this device,
    in the gold the victory board writes its records in, or a muted line
@@ -529,6 +778,55 @@ html, body {
   background: repeating-linear-gradient(90deg, #7a4210 0 6px, transparent 6px 12px);
 }
 
+/* A drift trial's chip: dark tarmac under a smoking tyre, wreathed in the
+   gold of the style points the run banks. */
+.series-chip-drift {
+  background-color: #343b48;
+  background-image:
+    linear-gradient(115deg, transparent 0 38%, rgba(255, 255, 255, 0.22) 38% 44%, transparent 44% 58%, rgba(255, 255, 255, 0.16) 58% 63%, transparent 63%),
+    linear-gradient(#3b4352, #232833);
+}
+
+.series-drift-tyre {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #a7b0c0 0 3px, #1b2029 3px 8px, #39414f 8px 100%);
+  box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.7), 0 0 10px rgba(255, 212, 59, 0.4);
+}
+
+/* The pitch's chip: the mown green of the football pitch with its halfway
+   line and centre circle drawn in white, the ball on the centre spot. */
+.series-chip-pitch {
+  background-color: #5aa845;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 1px),
+      rgba(255, 255, 255, 0.6) calc(50% - 1px),
+      rgba(255, 255, 255, 0.6) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 0 24%,
+      rgba(255, 255, 255, 0.6) 24% 29%,
+      transparent 29%
+    );
+}
+
+.series-pitch-ball {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #2d3a4a 0 4px, #fdfdf6 4px 100%);
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.25);
+}
+
 /* The ghost's chip: the pale blue of the best line it chases with the
    ghost's own blob in the middle, dimmed while the ghost is off. */
 .series-chip-ghost-on { background: linear-gradient(#e9f4fd, #b6d6f0); }
@@ -548,6 +846,37 @@ html, body {
   opacity: 0.55;
 }
 
+/* The tilt's chip: a phone leant to one side for the lean it reads, in the
+   same pale blue, and standing square and dim while tilt is off. */
+.series-chip-tilt-on { background: linear-gradient(#e9f4fd, #b6d6f0); }
+.series-chip-tilt-off { background: linear-gradient(#efece2, #cfcabb); }
+
+.series-tilt-phone {
+  width: 18px;
+  height: 30px;
+  margin: auto;
+  border-radius: 5px;
+  background: #2d3a4a;
+  box-shadow: inset 0 0 0 2px #f4f8fc, inset 0 0 0 3px #2d3a4a;
+  transform: rotate(-22deg);
+}
+
+.series-chip-tilt-off .series-tilt-phone {
+  background: #8a94a3;
+  opacity: 0.55;
+  transform: rotate(0deg);
+}
+
+/* A choice card that cannot be picked — tilt on a device without a motion
+   sensor — reads as set aside: dimmed, and no press on it. */
+.choice-card:disabled {
+  opacity: 0.55;
+  filter: saturate(0.7);
+  cursor: default;
+}
+
+.choice-card:disabled:active { transform: none; }
+
 .choice-hint {
   margin-top: 11px;
   font-size: 12px;
@@ -556,17 +885,59 @@ html, body {
   text-align: center;
 }
 
+/* The laps row under the series grid: one, two or three laps every race
+   runs, the label in the panel's muted ink and the chips in the panel's own
+   paper — the one picked filled with ink, so it reads at a glance. */
+.laps-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+.laps-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #5d6a7a;
+}
+
+.laps-chip {
+  min-width: 46px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid rgba(20, 27, 38, 0.16);
+  border-radius: 12px;
+  background: #fbf7ec;
+  color: #141b26;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.laps-chip.is-selected {
+  border-color: #141b26;
+  background: #141b26;
+  color: #fbf7ec;
+}
+
+.laps-chip:active { transform: scale(0.94); }
+
 /* A short panel's screens tighten their cards, so more of the grid is seen
    without scrolling. */
 @media (max-height: 430px) {
-  .choice-screen { padding: 10px; }
-  .choice-panel { padding: 12px 12px 10px; border-radius: 18px; }
+  .choice-screen { padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); }
+  .choice-panel { padding: 10px 10px 8px; border-radius: 18px; }
   .choice-title { font-size: 16px; }
   .choice-close { width: 34px; height: 34px; }
   .choice-card-chip,
   .choice-card-face,
   .choice-card-bars { height: 38px; }
   .choice-hint { margin-top: 8px; }
+  .laps-row { margin-top: 7px; }
+  .laps-chip { min-width: 42px; height: 34px; font-size: 15px; }
 }
 
 /* The cart picker: a card over the course, sized for a thumb on a phone. */
@@ -905,6 +1276,195 @@ html, body {
   .results-action .hud-text { display: none; }
 }
 
+/* The photo finish on the results board: a small snapshot card of the two
+   racers whose line was crossed within half a second of each other — their
+   colours, names and times, under the margin between them. It sits in the
+   board as one more item of it, over the places and the ways on. */
+.results-photo {
+  flex: none;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 9px 6px;
+  border-radius: 12px;
+  background: #fffdf7;
+  box-shadow: 0 0 0 2px #f2c14e, 0 0 0 3px rgba(11, 18, 28, 0.18),
+              inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  font: 600 12px/1.25 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #141b26;
+  text-align: left;
+}
+
+.results-photo-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(11, 18, 28, 0.1);
+}
+
+.results-photo-icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  background-image: var(--icon-camera);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.results-photo-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5d6a7a;
+}
+
+.results-photo-margin {
+  margin-left: auto;
+  padding-left: 6px;
+  font-weight: 800;
+  color: #b7791f;
+  white-space: nowrap;
+}
+
+.results-photo-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.results-photo-row {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 3px;
+  border-radius: 6px;
+}
+
+/* The player's own line of the snapshot, so they find themselves in it. */
+.results-photo-row.is-mine {
+  background: color-mix(in srgb, #f0b429 26%, transparent);
+  font-weight: 800;
+}
+
+.results-photo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.22);
+}
+
+.results-photo-name { white-space: nowrap; }
+.results-photo-time { font-weight: 700; white-space: nowrap; }
+
+/* A short panel tightens the snapshot, so the board keeps the podium's
+   share of the stage. */
+@media (max-height: 430px) {
+  .results-photo { padding: 4px 7px 5px; font-size: 11px; gap: 1px; }
+  .results-photo-icon { width: 11px; height: 11px; }
+}
+
+
+/* The photo finish: a white flash over the picture as the line is shot, and
+   a card holding the two times side by side for a beat before the results
+   board comes up. Neither takes a tap — the race is held behind them. */
+.photo-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* The golden golf ball's flash: a warm gold blink over the course as one of
+   the hidden balls is found, fading away behind it. */
+.ball-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, rgba(255, 219, 96, 0.75), rgba(255, 190, 40, 0) 64%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 19;
+}
+
+.photo-finish {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 26%);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 92vw;
+  padding: 14px 22px 16px;
+  border-radius: 22px;
+  border: 2px solid #ffd166;
+  background: rgba(9, 15, 12, 0.92);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #fffaf0;
+  will-change: transform, opacity;
+  z-index: 21;
+}
+
+#hud > .photo-flash,
+#hud > .photo-finish { pointer-events: none; }
+
+.photo-finish-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #ffd166;
+}
+
+.photo-finish-times {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.photo-finish-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 96px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.photo-finish-time.is-mine {
+  background: rgba(53, 255, 98, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(53, 255, 98, 0.35);
+}
+
+.photo-finish-name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #cdd6c8;
+}
+
+.photo-finish-clock {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.photo-finish-time.is-mine .photo-finish-clock { color: #9dffb0; }
 
 /* The safety car's popup: a card that comes up over the course while the
    marshal's cart is on its way to a cart in trouble, and again when it has
@@ -1115,6 +1675,48 @@ html, body {
   }
 }
 
+/* The tune switch on the start screen: in the corner the menu leaves free,
+   right under the sound switch on a tall panel — the title spans the top —
+   and beside the sound switch at the bottom left on a wide one, with the
+   club tune it is on in a pill beside it. */
+.start-tune {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 68px);
+  right: calc(env(safe-area-inset-right) + 12px);
+  width: 48px;
+  height: 48px;
+}
+
+.start-tune-name {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 122px);
+  right: calc(env(safe-area-inset-right) + 12px);
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(250, 248, 240, 0.78);
+  font-size: 12px;
+  font-weight: 700;
+  color: #2f4a5e;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .start-tune {
+    top: auto;
+    right: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    left: calc(env(safe-area-inset-left) + 68px);
+  }
+
+  .start-tune-name {
+    top: auto;
+    right: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 24px);
+    left: calc(env(safe-area-inset-left) + 124px);
+  }
+}
+
 
 
 /* The clubhouse on the start screen: the shop's button with the wallet of
@@ -1248,6 +1850,10 @@ html, body {
   touch-action: manipulation;
 }
 
+/* A card held out of sight until its pack is bought reads as gone: its own
+   flex layout would otherwise show it over the hidden attribute. */
+.shop-card[hidden] { display: none; }
+
 .shop-card:active { transform: scale(0.98); }
 
 /* The keyboard's highlight on a card, and the green ring of one owned. */
@@ -1266,6 +1872,7 @@ html, body {
 /* A card's preview: the frame the live drawing sits in, in the soft green
    of the turf, with a 16:9 shape so the drawing never stretches. */
 .shop-preview {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1275,6 +1882,39 @@ html, body {
   overflow: hidden;
   background: radial-gradient(100% 100% at 50% 28%, #eef8e6, #d4ebc5 62%, #b9dda9);
   box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.14);
+}
+
+/* The Club Champion paint's card wears the club's gold shield over its
+   picture: a gold disc with the shield on it, in the corner of the frame. */
+.shop-shield {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(#fff4cf, #ffd96b 62%, #e2a41a);
+  box-shadow: 0 2px 6px rgba(60, 40, 8, 0.35), inset 0 0 0 1px rgba(120, 74, 0, 0.35);
+}
+
+.shop-shield-icon {
+  width: 62%;
+  height: 62%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+/* The gold shield in the locked paint's price pill, beside its words. */
+.shop-price-shield {
+  width: 13px;
+  height: 13px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
 }
 
 .shop-canvas {
@@ -1304,6 +1944,68 @@ html, body {
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
+}
+
+/* A tune-up part's badge: the part's own symbol on a bronze plate, so the
+   shelf reads as the workshop beside the painted carts and the caps. */
+.shop-part {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: linear-gradient(#e8dcb6, #c9b57e 60%, #a8915a);
+  box-shadow: 0 0 0 4px rgba(107, 88, 44, 0.28), inset 0 0 0 1px rgba(40, 32, 14, 0.35);
+}
+
+.shop-part-symbol {
+  width: 58%;
+  height: 58%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+/* The space pack's badge: a rocket in cream on a navy plate ringed in gold
+   and glowing a little, so the pack reads as the launch pad on the shelves. */
+.shop-space {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(#35519a, #1c2c5c 58%, #101a3a);
+  box-shadow: 0 0 0 4px rgba(242, 178, 28, 0.5), 0 0 12px rgba(255, 210, 90, 0.35),
+              inset 0 0 0 1px rgba(255, 240, 196, 0.35);
+  animation: shop-space-glow 1.8s ease-in-out infinite alternate;
+}
+
+.shop-space-symbol {
+  width: 56%;
+  height: 56%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+@keyframes shop-space-glow {
+  from {
+    box-shadow: 0 0 0 4px rgba(242, 178, 28, 0.5), 0 0 12px rgba(255, 210, 90, 0.35),
+                inset 0 0 0 1px rgba(255, 240, 196, 0.35);
+  }
+  to {
+    box-shadow: 0 0 0 9px rgba(242, 178, 28, 0.14), 0 0 20px rgba(255, 210, 90, 0.2),
+                inset 0 0 0 1px rgba(255, 240, 196, 0.35);
+  }
+}
+
+/* What a tune-up part does to the cart, under its name: a quiet line so the
+   name reads first and the effect says what it buys. */
+.shop-effect {
+  font: 600 12px/1.25 -apple-system, system-ui, sans-serif;
+  color: #4a5a3a;
 }
 
 @keyframes shop-horn-pulse {
@@ -1370,6 +2072,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  gap: 10px;
 }
 
 .shop-back {
@@ -1498,6 +2201,69 @@ html, body {
   gap: 10px;
 }
 
+/* The Club Shield plaque, on the cabinet beside the courses' cups: the gold
+   shield the club knockout on the pitch lifts with three wins in a row, and
+   how many have been won. A plaque with no shield yet reads dimmed and bare. */
+.cabinet-shield {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px 14px 11px 12px;
+  border-radius: 18px;
+  background: linear-gradient(#fdf3d4, #f4e1a8 60%, #e7cd84);
+  color: #3a2a08;
+  box-shadow: 0 8px 18px rgba(44, 32, 12, 0.22), inset 0 0 0 1px rgba(120, 90, 30, 0.35);
+}
+
+.cabinet-shield.is-empty {
+  opacity: 0.66;
+  background: #f2ead7;
+  box-shadow: 0 8px 18px rgba(44, 32, 12, 0.18), inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.cabinet-shield-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.cabinet-shield-words {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cabinet-shield-title {
+  font: 800 17px/1.2 -apple-system, system-ui, sans-serif;
+}
+
+.cabinet-shield-line {
+  font: 600 12px/1.25 -apple-system, system-ui, sans-serif;
+  color: #6a5a2a;
+}
+
+.cabinet-shield-count {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(120, 74, 0, 0.14);
+  font: 800 14px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cabinet-shield.is-empty .cabinet-shield-count {
+  font-weight: 600;
+  font-size: 12px;
+  color: #7a7462;
+}
+
 /* A course's shelf: its name over the three figures its records hold and the
    medals it has won there. A shelf with nothing on it is dimmed, so the
    courses that have something to show read at a glance. */
@@ -1572,6 +2338,9 @@ html, body {
   white-space: nowrap;
 }
 
+/* The golden golf balls found on a course read in gold beside its records. */
+.cabinet-value.is-found { color: #b7791f; }
+
 /* The medals won on a course: a shelf for the gold cups, a shelf for the
    small trophies. A shelf never won on shows dimmed and bare. */
 .cabinet-medals {
@@ -1624,9 +2393,49 @@ html, body {
 .cabinet-foot {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
+  gap: 10px;
 }
+
+/* The way into the hall of champions, beside the cabinet's shelves: a pill
+   with a champion's gold shield on it, so it reads as its own door rather
+   than another shelf. */
+.cabinet-hall {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 18px 0 13px;
+  border: none;
+  border-radius: 999px;
+  background-color: #fbf4dd;
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  box-shadow: 0 6px 16px rgba(60, 40, 12, 0.32), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.cabinet-hall:active { transform: scale(0.96); }
+
+.cabinet-hall:focus-visible {
+  outline: 3px solid #b7791f;
+  outline-offset: 2px;
+}
+
+.cabinet-hall-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.cabinet-hall-text { white-space: nowrap; }
 
 .cabinet-back {
   width: 62px;
@@ -1643,6 +2452,93 @@ html, body {
 }
 
 .cabinet-back:active { transform: scale(0.94); }
+
+/* The photo shelf: the closest finishes the player has been in, kept under
+   the courses' shelves and newest first, each with the two racers' colours,
+   its margin and the course it was run on. A shelf never filled reads bare,
+   as a course never raced does. */
+.cabinet-photos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 10px 12px 11px;
+  border-radius: 18px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 8px 18px rgba(44, 32, 12, 0.22), inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.cabinet-photos.is-empty {
+  opacity: 0.66;
+  background: #f2ead7;
+}
+
+.cabinet-photos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  box-shadow: inset 0 -1px 0 rgba(11, 18, 28, 0.08);
+}
+
+.cabinet-photos-title {
+  font: 800 16px/1.2 -apple-system, system-ui, sans-serif;
+}
+
+.cabinet-photos-tally {
+  font: 600 12px/1.2 -apple-system, system-ui, sans-serif;
+  color: #6a6350;
+  white-space: nowrap;
+}
+
+.cabinet-photos-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cabinet-photo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px;
+  box-shadow: inset 0 -1px 0 rgba(11, 18, 28, 0.08);
+  font: 600 13px/1.25 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.cabinet-photo:last-child { box-shadow: none; }
+
+.cabinet-photo-dots {
+  display: flex;
+  gap: 3px;
+}
+
+.cabinet-photo-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.22);
+}
+
+.cabinet-photo-course {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cabinet-photo-margin {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cabinet-photo-empty {
+  font: 600 12px/1.3 -apple-system, system-ui, sans-serif;
+  color: #6a6350;
+}
 
 /* A wide panel sets three shelves across and a larger signboard. */
 @media (min-aspect-ratio: 1/1) {
@@ -1661,4 +2557,2650 @@ html, body {
   .cabinet-name { font-size: 14px; }
   .cabinet-value { font-size: 13px; }
   .cabinet-back { width: 48px; height: 48px; }
+}
+
+
+
+/* With a mouse over an option it lights up: the face brightens, a golden ring
+   and a soft glow come round it and it lifts a little, so the choice under
+   the pointer reads before it is clicked. Touch screens have no hover, so only
+   a mouse shows it; the keyboard's focus shows the same ring. */
+.hud-button,
+.hud-choice,
+.weather-chip,
+.choice-card,
+.laps-chip,
+.choice-close,
+.garage-close,
+.shop-card,
+.shop-back,
+.cabinet-back {
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              border-color 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+@media (hover: hover) {
+  .hud-button:hover {
+    background-color: color-mix(in srgb, var(--fg) 24%, transparent);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.72), 0 0 20px rgba(255, 214, 100, 0.65);
+    transform: scale(1.08);
+  }
+
+  /* With a mouse over it the play button stops beating and holds its glow. */
+  .start-play:hover {
+    animation: none;
+    background-color: #ffd34d;
+    box-shadow: 0 0 0 3px rgba(255, 243, 190, 0.95), 0 0 34px rgba(255, 194, 36, 0.9),
+                0 12px 28px rgba(6, 18, 31, 0.42);
+    transform: scale(1.1);
+  }
+
+  .start-shop-button:hover {
+    background-color: #fff8e2;
+    box-shadow: 0 0 0 2px #e3a92c, 0 0 22px rgba(255, 200, 80, 0.85),
+                0 6px 16px rgba(6, 18, 31, 0.26);
+    transform: scale(1.1);
+  }
+
+  /* The wallet and the medals beside a lit button brighten with it. */
+  .start-shop-button:hover + .start-wallet,
+  .start-shop-button:hover + .start-medals {
+    filter: brightness(1.12) saturate(1.08);
+  }
+
+  .choice-card:hover {
+    border-color: #e0a62a;
+    background: rgba(183, 121, 31, 0.16);
+    box-shadow: 0 0 0 1px rgba(224, 166, 42, 0.55), 0 0 20px rgba(255, 200, 70, 0.45),
+                0 6px 16px rgba(6, 18, 31, 0.18);
+    transform: translateY(-2px);
+  }
+
+  .choice-card.is-selected:hover { background: rgba(183, 121, 31, 0.24); }
+
+  .laps-chip:hover {
+    border-color: #b7791f;
+    background: rgba(183, 121, 31, 0.16);
+  }
+
+  .laps-chip.is-selected:hover { background: #141b26; }
+
+  .choice-card:disabled:hover {
+    border-color: transparent;
+    background: rgba(11, 18, 28, 0.05);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .choice-close:hover,
+  .garage-close:hover,
+  .shop-back:hover,
+  .cabinet-back:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 20px rgba(255, 200, 80, 0.8),
+                0 6px 16px rgba(6, 18, 31, 0.26);
+    transform: scale(1.08);
+  }
+
+  .shop-card:not(.is-locked):hover {
+    border-color: #e0a62a;
+    box-shadow: 0 0 0 1px rgba(224, 166, 42, 0.55), 0 0 22px rgba(255, 200, 70, 0.5),
+                0 10px 20px rgba(16, 44, 20, 0.24);
+    transform: translateY(-2px);
+  }
+
+  .hud-choice:hover,
+  .weather-chip:hover {
+    background: color-mix(in srgb, var(--fg) 24%, transparent);
+    box-shadow: 0 0 0 2px rgba(255, 220, 130, 0.75), 0 0 18px rgba(255, 210, 90, 0.55);
+    transform: scale(1.05);
+  }
+
+  .weather-chip.selected:hover,
+  .hud-choice[aria-pressed='true']:hover {
+    background: var(--fg);
+    color: var(--bg);
+    filter: brightness(1.22);
+  }
+
+  .choice-row:hover {
+    background: rgba(183, 121, 31, 0.14);
+    box-shadow: 0 0 0 1px rgba(224, 166, 42, 0.6), 0 0 16px rgba(255, 200, 70, 0.4);
+  }
+}
+
+.hud-button:focus-visible,
+.hud-choice:focus-visible,
+.weather-chip:focus-visible,
+.choice-card:focus-visible,
+.laps-chip:focus-visible,
+.choice-row:focus-visible,
+.choice-close:focus-visible,
+.garage-close:focus-visible,
+.shop-card:focus-visible,
+.shop-back:focus-visible,
+.cabinet-back:focus-visible {
+  outline: 3px solid #f2b21c;
+  outline-offset: 2px;
+}
+
+/* The cut scene before a race: the picture closes in with letterbox bars
+   while its shots sweep over the course and settle behind the cart for the
+   start lights. A title card comes up over the picture with the course or
+   the series on it, the Skip button sits in the corner and a line names the
+   key. It covers every other layer the race puts on the screen while it
+   plays, and the pause card still comes up over it. */
+.cut-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.cut-screen[hidden] { display: none; }
+
+.cut-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8.5%;
+  background: #05080d;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.cut-bar-top { top: 0; }
+.cut-bar-bottom { bottom: 0; }
+
+.cut-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 22%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 18px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 3px 20px rgba(4, 8, 16, 0.9), 0 1px 2px rgba(4, 8, 16, 0.9);
+  will-change: transform, opacity;
+}
+
+.cut-title {
+  font: 800 34px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: -0.3px;
+  color: #fff6df;
+}
+
+.cut-line {
+  font: 600 15px/1.25 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: #ffd98a;
+}
+
+.cut-skip {
+  right: calc(env(safe-area-inset-right) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  width: 56px;
+  height: 56px;
+  background-color: color-mix(in srgb, #fdf6e3 20%, transparent);
+  box-shadow: 0 0 0 1px rgba(253, 246, 227, 0.35);
+}
+
+.cut-hint { pointer-events: none; }
+
+/* While the cut plays, every other layer the race puts on the screen waits
+   under it — the HUD's readouts, the map and its button — and only the
+   pause card still comes up over the cut. */
+#hud.is-cut > *:not(.cut-screen):not(.pause-screen) {
+  visibility: hidden;
+}
+
+/* A short panel — a phone on its side — gets a smaller card and closer
+   bars, so the picture keeps as much room as it can. */
+@media (max-height: 430px) {
+  .cut-card { bottom: calc(env(safe-area-inset-bottom) + 24%); }
+  .cut-title { font-size: 24px; }
+  .cut-line { font-size: 13px; }
+  .cut-skip { width: 46px; height: 46px; }
+}
+
+/* The replay: the bar along the bottom plays the race's last few seconds
+   back from the low camera beside the track — the way back to the results,
+   the play/pause switch, the timeline marked with the checkpoints the race
+   passed and the speed readout. It sits over the course on a dark glass of
+   its own, so it reads in any weather the race was run in. */
+.replay-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(620px, 94%);
+  padding: 8px 14px;
+  border-radius: 24px;
+  background: rgba(10, 18, 30, 0.74);
+  color: #f4f7fb;
+  box-shadow: 0 18px 44px rgba(4, 10, 18, 0.44);
+  pointer-events: auto;
+  z-index: 25;
+}
+
+.replay-bar .hud-button {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  background-color: rgba(244, 247, 251, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(244, 247, 251, 0.22);
+}
+
+/* The timeline: the checkpoints the race passed are ticks across the track,
+   and the play-head runs along it as the race plays back. The touch target
+   is a thumb's height, with the track itself a slim bar inside it. */
+.replay-timeline {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.replay-timeline:focus-visible .replay-track {
+  box-shadow: 0 0 0 2px #9dffb0;
+}
+
+.replay-track {
+  position: relative;
+  width: 100%;
+  margin: 0 9px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(244, 247, 251, 0.24);
+}
+
+.replay-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(#ffd86b, #eaa707);
+}
+
+.replay-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: #fff8e6;
+  box-shadow: 0 2px 8px rgba(4, 10, 18, 0.55), inset 0 0 0 2px #eaa707;
+  pointer-events: none;
+}
+
+/* A checkpoint the race passed inside the window: a tick across the track,
+   bright as the gates over the course. */
+.replay-mark {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #9dffb0;
+  box-shadow: 0 0 6px rgba(157, 255, 176, 0.75);
+  pointer-events: none;
+}
+
+.replay-speed {
+  flex: none;
+  min-width: 76px;
+  text-align: right;
+  font: 800 16px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* A short panel — a phone on its side — tightens the bar, so the picture
+   keeps as much of the course in view as it can. */
+@media (max-height: 430px) {
+  .replay-bar { gap: 9px; padding: 6px 10px; bottom: calc(env(safe-area-inset-bottom) + 8px); }
+  .replay-bar .hud-button { width: 44px; height: 44px; }
+  .replay-speed { font-size: 14px; min-width: 64px; }
+}
+
+
+
+/* The challenge board: a full-screen noticeboard card drawn like the
+   clubhouse's over a warm green baize, opened from the start screen beside
+   the cabinet. A wooden header reads "Challenges" with the wallet in a gold
+   pill on its right; under it a column of three challenge cards — a badge, the
+   goal in words, a bar that fills as the race goes and a reward tag in gold,
+   green with a tick once done. A done card reads dimmed until a fresh one
+   takes its place. The Back button sits bottom-left. */
+.challenge-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 12px),
+    radial-gradient(130% 90% at 50% 0%, #3e7d55 0%, #2b5e40 46%, #1e4631 100%);
+  color: #f2ecdc;
+  pointer-events: auto;
+}
+
+.challenge-screen[hidden] { display: none; }
+
+.challenge-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#b07a3e, #875527 55%, #6b4019);
+  box-shadow: 0 6px 0 #4d2c10, 0 14px 28px rgba(8, 22, 12, 0.45),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.challenge-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.challenge-wallet {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+.challenge-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.challenge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+.challenge-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  min-height: 84px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.3), inset 0 0 0 1px rgba(120, 90, 30, 0.1),
+              inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.challenge-card.is-done {
+  background: #e4f3e6;
+  opacity: 0.72;
+}
+
+.challenge-badge {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #2f6b45;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 58%;
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 226, 0.4), 0 2px 0 rgba(20, 46, 28, 0.4);
+}
+
+.challenge-card.is-done .challenge-badge {
+  background-color: #3f8f5e;
+}
+
+/* A challenge set out on the football pitch wears the mown green of the
+   pitch on its badge, so a knockout one reads apart from the race ones. */
+.challenge-card.is-pitch .challenge-badge {
+  background-color: #3f8a3c;
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 226, 0.55), 0 2px 0 rgba(20, 46, 28, 0.4);
+}
+
+.challenge-card.is-pitch.is-done .challenge-badge {
+  background-color: #58a352;
+}
+
+.challenge-words {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.challenge-goal {
+  font: 700 16px/1.25 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.005em;
+}
+
+.challenge-bar {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(11, 18, 28, 0.12);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(11, 18, 28, 0.28);
+}
+
+.challenge-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(#ffd86b, #eaa707);
+  transition: width 0.25s ease;
+}
+
+.challenge-card.is-done .challenge-fill {
+  background: linear-gradient(#8fdc9f, #3f9f5c);
+}
+
+.challenge-reward {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 14px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+.challenge-card.is-done .challenge-reward {
+  background: linear-gradient(#b9efc4, #5cc27a 60%, #3c9d5c);
+  color: #0f3a1c;
+  box-shadow: inset 0 0 0 1px rgba(24, 80, 44, 0.4), 0 2px 0 rgba(24, 80, 44, 0.4);
+}
+
+.challenge-tick {
+  width: 14px;
+  height: 14px;
+  background: var(--icon-check) center / contain no-repeat;
+}
+
+.challenge-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.challenge-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.36), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease;
+}
+
+.challenge-back:active { transform: scale(0.94); }
+
+.challenge-back:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .challenge-back:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 20px rgba(255, 200, 80, 0.8),
+                0 6px 16px rgba(8, 22, 12, 0.3);
+    transform: scale(1.08);
+  }
+}
+
+@media (max-height: 430px) {
+  .challenge-screen { gap: 8px; }
+  .challenge-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .challenge-title { font-size: 20px; }
+  .challenge-wallet { padding: 4px 11px; font-size: 13px; }
+  .challenge-card { min-height: 64px; padding: 9px 12px; gap: 10px; border-radius: 14px; }
+  .challenge-badge { width: 42px; height: 42px; }
+  .challenge-goal { font-size: 14px; }
+  .challenge-reward { font-size: 13px; padding: 4px 9px; }
+  .challenge-back { width: 48px; height: 48px; }
+}
+
+
+
+/* The records ledger: a full-screen card drawn like a clubhouse ledger over
+   the warm green baize, opened from the start screen beside the challenges.
+   A wooden header reads "Records" with the wallet in a gold pill on its
+   right; under it a row of course tabs — the picked one in gold and the
+   rest in paper — above the picked course's card: its name, its best time
+   in large gold figures with a thin gold line beside it that flashes when a
+   new best was set, the fastest lap beside it, the cart and driver it was
+   set in, and a bar chart of every gate split against the best run — green
+   to the right where it beat the best split, red to the left where it
+   trailed. A course never finished reads as a dimmed card saying "No record
+   yet". The Back button sits bottom-left. */
+.ledger-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 12px),
+    radial-gradient(130% 90% at 50% 0%, #3e7d55 0%, #2b5e40 46%, #1e4631 100%);
+  color: #f2ecdc;
+  pointer-events: auto;
+}
+
+.ledger-screen[hidden] { display: none; }
+
+.ledger-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#b07a3e, #875527 55%, #6b4019);
+  box-shadow: 0 6px 0 #4d2c10, 0 14px 28px rgba(8, 22, 12, 0.45),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.ledger-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.ledger-wallet {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+/* The course tabs: one for every course in a single row that scrolls across
+   the panel when they do not all fit, the picked one in gold and the rest
+   in paper. Each is thumb-sized for touch. */
+.ledger-tabs {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+}
+
+.ledger-tab {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: #fbf7ec;
+  color: #141b26;
+  font: 800 14px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 10px rgba(8, 22, 12, 0.28), inset 0 0 0 1px rgba(120, 90, 30, 0.18);
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease, color 0.12s ease;
+}
+
+.ledger-tab.is-picked {
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  box-shadow: 0 0 0 2px rgba(255, 243, 190, 0.85), 0 6px 14px rgba(8, 22, 12, 0.36),
+              inset 0 0 0 1px rgba(120, 74, 0, 0.35);
+}
+
+.ledger-tab:active { transform: scale(0.95); }
+
+.ledger-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.ledger-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 16px 18px 18px;
+  border-radius: 20px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.3), inset 0 0 0 1px rgba(120, 90, 30, 0.1),
+              inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.ledger-card.is-empty {
+  background: #ece6d6;
+  opacity: 0.72;
+}
+
+.ledger-course {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ledger-chip {
+  flex: none;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(20, 38, 28, 0.22);
+  overflow: hidden;
+}
+
+.ledger-chip-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 45%;
+}
+
+.ledger-course-name {
+  font: 800 20px/1.15 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.005em;
+}
+
+.ledger-empty {
+  padding: 22px 4px 10px;
+  text-align: center;
+  font: 800 17px/1.25 -apple-system, system-ui, sans-serif;
+  color: #44566a;
+  letter-spacing: 0.01em;
+}
+
+.ledger-empty[hidden] { display: none; }
+
+.ledger-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ledger-body[hidden] { display: none; }
+
+.ledger-label {
+  font: 800 11px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #5a6b7c;
+}
+
+.ledger-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ledger-best-block,
+.ledger-lap-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ledger-lap-block {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.ledger-best-line {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+/* The thin gold line beside the best time: hidden until a new best was set,
+   when it flashes a few times and stays as a quiet gold rule. */
+.ledger-new {
+  flex: none;
+  width: 5px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe9a8, #f2b21c);
+  box-shadow: 0 0 10px rgba(255, 200, 80, 0.85);
+  opacity: 0;
+}
+
+.ledger-card.is-new .ledger-new {
+  opacity: 1;
+  animation: ledger-new-flash 0.7s ease-in-out 6;
+}
+
+@keyframes ledger-new-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.1; }
+}
+
+.ledger-best {
+  font: 800 40px/1 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: #d99a0b;
+  text-shadow: 0 1px 0 rgba(120, 74, 0, 0.25);
+}
+
+.ledger-lap {
+  font: 800 24px/1.1 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #141b26;
+}
+
+.ledger-set {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ledger-set-chip {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(20, 38, 28, 0.3);
+}
+
+.ledger-set-chip[hidden] { display: none; }
+
+.ledger-set-names {
+  font: 800 15px/1.25 -apple-system, system-ui, sans-serif;
+  color: #141b26;
+}
+
+/* The gate chart: a row for every gate split of the last race against the
+   best run. Its track runs across the card with the best split at its
+   middle: a green bar reaches right where the split beat the best, a red
+   bar reaches left where it trailed. */
+.ledger-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 2px solid rgba(20, 38, 28, 0.1);
+}
+
+.ledger-chart[hidden] { display: none; }
+
+.ledger-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ledger-chart-title {
+  font: 800 12px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5a6b7c;
+}
+
+.ledger-chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ledger-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 800 11px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #44566a;
+}
+
+.ledger-key::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #2f9e44;
+}
+
+.ledger-key.is-trail::before { background: #e03131; }
+
+.ledger-gates {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ledger-gate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+}
+
+.ledger-gate-no {
+  flex: none;
+  width: 32px;
+  text-align: right;
+  font: 800 12px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #5a6b7c;
+}
+
+.ledger-gate-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(11, 18, 28, 0.08);
+  overflow: hidden;
+}
+
+.ledger-gate-track::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(11, 18, 28, 0.22);
+}
+
+.ledger-gate-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 999px;
+  min-width: 6px;
+}
+
+.ledger-gate-bar.is-beat {
+  left: 50%;
+  background: linear-gradient(90deg, #8fdc9f, #2f9e44);
+  box-shadow: 0 0 6px rgba(47, 158, 68, 0.45);
+}
+
+.ledger-gate-bar.is-trail {
+  right: 50%;
+  background: linear-gradient(270deg, #ffb3b3, #e03131);
+  box-shadow: 0 0 6px rgba(224, 49, 49, 0.45);
+}
+
+.ledger-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.ledger-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.36), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease;
+}
+
+.ledger-back:active { transform: scale(0.94); }
+
+.ledger-back:focus-visible,
+.ledger-tab:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .ledger-tab:not(.is-picked):hover {
+    background-color: #fff8e2;
+    box-shadow: 0 0 0 2px #e3a92c, 0 0 18px rgba(255, 200, 80, 0.7),
+                0 4px 10px rgba(8, 22, 12, 0.28);
+    transform: scale(1.04);
+  }
+
+  .ledger-back:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 20px rgba(255, 200, 80, 0.8),
+                0 6px 16px rgba(8, 22, 12, 0.3);
+    transform: scale(1.08);
+  }
+}
+
+@media (max-height: 430px) {
+  .ledger-screen { gap: 6px; }
+  .ledger-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .ledger-title { font-size: 20px; }
+  .ledger-wallet { padding: 4px 11px; font-size: 13px; }
+  .ledger-tab { min-height: 40px; font-size: 13px; padding: 0 13px; }
+  .ledger-card { padding: 10px 12px 12px; gap: 8px; border-radius: 14px; }
+  .ledger-course-name { font-size: 16px; }
+  .ledger-best { font-size: 30px; }
+  .ledger-lap { font-size: 19px; }
+  .ledger-gate { min-height: 16px; }
+  .ledger-gate-track { height: 11px; }
+  .ledger-back { width: 48px; height: 48px; }
+}
+
+
+/* The hall of champions: a full-screen honours board over the warm green
+   baize, opened from the trophy cabinet beside its shelves. A wooden header
+   reads "Hall of Champions" with the wallet in a gold pill on its right, and
+   under it a column of gold plaques — each with a champion's gold shield,
+   their name, the cart they won in painted in its own colour, the points
+   they won the cup with and the course the last race was run on. A board
+   never filled shows a dimmed card reading "No champions yet". The Back
+   button sits bottom-left and every plaque and button is thumb-sized. */
+.hall-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 12px),
+    radial-gradient(130% 90% at 50% 0%, #3e7d55 0%, #2b5e40 46%, #1e4631 100%);
+  color: #f2ecdc;
+  pointer-events: auto;
+}
+
+.hall-screen[hidden] { display: none; }
+
+.hall-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#b07a3e, #875527 55%, #6b4019);
+  box-shadow: 0 6px 0 #4d2c10, 0 14px 28px rgba(8, 22, 12, 0.45),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.hall-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.hall-wallet {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+.hall-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.hall-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+/* One champion's plaque: gold, with the shield standing down its left and
+   the name over the course it was won on, the cart in its own paint and the
+   points pill on the right. */
+.hall-plaque {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-height: 76px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 16px;
+  background: linear-gradient(#ffe9a6, #f5c24c 55%, #dfa01f);
+  color: #3c2600;
+  box-shadow: 0 6px 14px rgba(8, 22, 12, 0.32), inset 0 0 0 1px rgba(110, 66, 0, 0.35),
+              inset 0 2px 0 rgba(255, 250, 220, 0.6);
+}
+
+.hall-shield {
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  width: 46px;
+  height: 46px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: drop-shadow(0 1px 0 rgba(255, 246, 214, 0.55));
+}
+
+.hall-name {
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 800 18px/1.15 -apple-system, system-ui, sans-serif;
+}
+
+/* The cart the cup was won in: the paint on the body of the chip with its
+   wheels under it, so it reads as a cart in its own colour at a glance. */
+.hall-cart {
+  grid-row: 1;
+  grid-column: 3;
+  position: relative;
+  width: 34px;
+  height: 24px;
+  margin-bottom: 5px;
+  border-radius: 7px 7px 4px 4px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--cart-paint, #8a94a3) 72%, #ffffff) 0 34%,
+    var(--cart-paint, #8a94a3) 34% 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(11, 18, 28, 0.35);
+}
+
+.hall-cart::before,
+.hall-cart::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1c232e;
+  box-shadow: inset 0 0 0 1.5px rgba(200, 210, 222, 0.45);
+}
+
+.hall-cart::before { left: 4px; }
+.hall-cart::after { right: 4px; }
+
+.hall-points {
+  grid-row: 1;
+  grid-column: 4;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(60, 38, 0, 0.88);
+  color: #ffe6a3;
+  font: 800 14px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(255, 230, 163, 0.25);
+}
+
+.hall-course {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 700 12px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: #6b4a10;
+}
+
+.hall-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  padding: 22px;
+  border-radius: 18px;
+  background: #fbf7ec;
+  color: #6a6350;
+  font: 800 17px/1.3 -apple-system, system-ui, sans-serif;
+  text-align: center;
+  opacity: 0.72;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.3), inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.hall-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.hall-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.36), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease;
+}
+
+.hall-back:active { transform: scale(0.94); }
+
+.hall-back:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .hall-back:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 20px rgba(255, 200, 80, 0.8),
+                0 6px 16px rgba(8, 22, 12, 0.3);
+    transform: scale(1.08);
+  }
+}
+
+@media (max-height: 430px) {
+  .hall-screen { gap: 8px; }
+  .hall-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .hall-title { font-size: 20px; }
+  .hall-wallet { padding: 4px 11px; font-size: 13px; }
+  .hall-plaque { min-height: 62px; padding: 7px 12px 7px 9px; border-radius: 14px; }
+  .hall-shield { width: 38px; height: 38px; }
+  .hall-name { font-size: 16px; }
+  .hall-points { font-size: 13px; padding: 4px 9px; }
+  .hall-back { width: 48px; height: 48px; }
+}
+
+
+
+/* The pitch scorebook: a full-screen clubhouse match book over the warm
+   green baize, opened from the trophy cabinet beside the hall of champions.
+   A wooden header reads "Scorebook" with the wallet in a gold pill on its
+   right; under it the tally of wins, goals and shields on three cream chips,
+   and a column of the last dozen knockout matches, newest first — each with
+   the round's badge, the rival's cart in its own paint, the round played and
+   who against, the score in clear figures, a green tick for a win or a red
+   cross for a loss, and the gold Club Shield beside the match that lifted
+   it. A book with no matches shows a dimmed card reading "No matches yet".
+   The Back button sits bottom-left and every entry and button is
+   thumb-sized. */
+.scorebook-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 12px),
+    radial-gradient(130% 90% at 50% 0%, #3e7d55 0%, #2b5e40 46%, #1e4631 100%);
+  color: #f2ecdc;
+  pointer-events: auto;
+}
+
+.scorebook-screen[hidden] { display: none; }
+
+.scorebook-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#b07a3e, #875527 55%, #6b4019);
+  box-shadow: 0 6px 0 #4d2c10, 0 14px 28px rgba(8, 22, 12, 0.45),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.scorebook-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.scorebook-wallet {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+/* The tally under the sign: the wins, the goals and the shields across the
+   matches in the book, each on a cream chip of its own. */
+.scorebook-tally {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scorebook-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  background: rgba(251, 244, 221, 0.94);
+  color: #3c2c0c;
+  font: 800 14px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(8, 22, 12, 0.3), inset 0 0 0 1px rgba(120, 90, 30, 0.28);
+}
+
+.scorebook-chip-icon {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.scorebook-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.scorebook-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+/* One match in the book: the round's badge, the rival's cart in its own
+   paint, the round and the rival, the score, the tick or the cross, and the
+   Club Shield beside the match that lifted one. */
+.scorebook-entry {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 66px;
+  padding: 9px 12px 9px 10px;
+  border-radius: 16px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 5px 14px rgba(8, 22, 12, 0.3), inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.scorebook-entry.is-win {
+  box-shadow: 0 5px 14px rgba(8, 22, 12, 0.3), inset 5px 0 0 #2f9e5b,
+              inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.scorebook-entry.is-loss {
+  box-shadow: 0 5px 14px rgba(8, 22, 12, 0.3), inset 5px 0 0 #c9503f,
+              inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.scorebook-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(#2f6f4a, #1f4f33);
+  color: #fff6e2;
+  font: 800 14px/1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 2px rgba(255, 240, 200, 0.35), 0 2px 5px rgba(8, 22, 12, 0.3);
+}
+
+/* The rival's cart in its own paint: the paint on the body of the chip with
+   its wheels under it, as the hall paints a champion's cart. */
+.scorebook-cart {
+  position: relative;
+  width: 30px;
+  height: 22px;
+  margin-bottom: 5px;
+  border-radius: 7px 7px 4px 4px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--cart-paint, #8a94a3) 72%, #ffffff) 0 34%,
+    var(--cart-paint, #8a94a3) 34% 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(11, 18, 28, 0.35);
+}
+
+.scorebook-cart::before,
+.scorebook-cart::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1c232e;
+  box-shadow: inset 0 0 0 1.5px rgba(200, 210, 222, 0.45);
+}
+
+.scorebook-cart::before { left: 3px; }
+.scorebook-cart::after { right: 3px; }
+
+.scorebook-words {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.scorebook-round {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 800 15px/1.15 -apple-system, system-ui, sans-serif;
+}
+
+.scorebook-rival {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 700 12px/1.2 -apple-system, system-ui, sans-serif;
+  color: #6a6350;
+}
+
+.scorebook-score {
+  padding: 3px 7px;
+  border-radius: 10px;
+  background: rgba(20, 27, 38, 0.08);
+  font: 800 18px/1.15 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.scorebook-result {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 60%;
+}
+
+.scorebook-entry.is-win .scorebook-result {
+  background-color: #dff3e4;
+  box-shadow: inset 0 0 0 2px rgba(31, 138, 76, 0.35);
+}
+
+.scorebook-entry.is-loss .scorebook-result {
+  background-color: #f8dfdb;
+  box-shadow: inset 0 0 0 2px rgba(192, 57, 43, 0.35);
+}
+
+.scorebook-shield {
+  width: 28px;
+  height: 28px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: drop-shadow(0 1px 0 rgba(255, 246, 214, 0.45));
+}
+
+.scorebook-shield.is-empty { background-image: none; opacity: 0; }
+
+.scorebook-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  padding: 22px;
+  border-radius: 18px;
+  background: #fbf7ec;
+  color: #6a6350;
+  font: 800 17px/1.3 -apple-system, system-ui, sans-serif;
+  text-align: center;
+  opacity: 0.72;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.3), inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.scorebook-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.scorebook-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.36), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease;
+}
+
+.scorebook-back:active { transform: scale(0.94); }
+
+.scorebook-back:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .scorebook-back:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 20px rgba(255, 200, 80, 0.8),
+                0 6px 16px rgba(8, 22, 12, 0.3);
+    transform: scale(1.08);
+  }
+}
+
+@media (max-height: 430px) {
+  .scorebook-screen { gap: 8px; }
+  .scorebook-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .scorebook-title { font-size: 20px; }
+  .scorebook-wallet { padding: 4px 11px; font-size: 13px; }
+  .scorebook-chip { min-height: 32px; font-size: 13px; padding: 0 11px 0 8px; }
+  .scorebook-entry { min-height: 56px; padding: 6px 10px 6px 8px; border-radius: 14px; }
+  .scorebook-badge { width: 32px; height: 32px; font-size: 12px; }
+  .scorebook-round { font-size: 14px; }
+  .scorebook-score { font-size: 16px; }
+  .scorebook-result { width: 26px; height: 26px; }
+  .scorebook-shield { width: 24px; height: 24px; }
+  .scorebook-back { width: 48px; height: 48px; }
+}
+
+/* The club's big numbers: a full-screen record board in oak and brass over
+   the warm green baize, opened from the trophy cabinet beside the hall of
+   champions and the scorebook. A wooden header reads "Big Numbers" with the
+   wallet in a gold pill on its right; under it a scrolling column of course
+   cards, each naming the course over a band in its own colours and holding
+   four gold readouts with their symbols — top speed in km/h, longest ramp
+   jump and longest drift in metres, longest slipstream in seconds — with a
+   dimmed dash where the course has no record yet. The Back button sits
+   bottom-left and every card and button is thumb-sized. */
+.bignumbers-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 12px),
+    radial-gradient(130% 90% at 50% 0%, #3e7d55 0%, #2b5e40 46%, #1e4631 100%);
+  color: #f2ecdc;
+  pointer-events: auto;
+}
+
+.bignumbers-screen[hidden] { display: none; }
+
+.bignumbers-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#b07a3e, #875527 55%, #6b4019);
+  box-shadow: 0 6px 0 #4d2c10, 0 14px 28px rgba(8, 22, 12, 0.45),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.bignumbers-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.bignumbers-wallet {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+.bignumbers-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.bignumbers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+/* One course's card: its colours in a band across the top, its name under
+   them and the four gold readouts below, each with its symbol. */
+.bignumbers-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 5px 14px rgba(8, 22, 12, 0.3), inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.bignumbers-band {
+  flex: none;
+  height: 10px;
+  box-shadow: inset 0 -2px 0 rgba(20, 27, 38, 0.22);
+}
+
+.bignumbers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 14px 0;
+}
+
+.bignumbers-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 800 17px/1.2 -apple-system, system-ui, sans-serif;
+}
+
+.bignumbers-readouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.bignumbers-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 76px;
+  padding: 7px 6px 6px;
+  border-radius: 12px;
+  background: rgba(183, 121, 31, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(183, 121, 31, 0.22);
+  text-align: center;
+}
+
+.bignumbers-icon {
+  width: 22px;
+  height: 22px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.bignumbers-value {
+  font: 800 17px/1.15 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #8a5a0a;
+  white-space: nowrap;
+}
+
+.bignumbers-label {
+  font: 700 11px/1.15 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: #6a6350;
+}
+
+.bignumbers-readout.is-empty {
+  background: rgba(11, 18, 28, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.bignumbers-readout.is-empty .bignumbers-icon { opacity: 0.42; }
+
+.bignumbers-readout.is-empty .bignumbers-value {
+  color: #9a927c;
+  font-weight: 700;
+}
+
+.bignumbers-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.bignumbers-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.36), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease;
+}
+
+.bignumbers-back:active { transform: scale(0.94); }
+
+.bignumbers-back:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .bignumbers-back:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 20px rgba(255, 200, 80, 0.8),
+                0 6px 16px rgba(8, 22, 12, 0.3);
+    transform: scale(1.08);
+  }
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .bignumbers-readouts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-height: 430px) {
+  .bignumbers-screen { gap: 8px; }
+  .bignumbers-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .bignumbers-title { font-size: 20px; }
+  .bignumbers-wallet { padding: 4px 11px; font-size: 13px; }
+  .bignumbers-card { gap: 5px; padding-bottom: 7px; border-radius: 14px; }
+  .bignumbers-band { height: 7px; }
+  .bignumbers-name { font-size: 15px; }
+  .bignumbers-readout { min-height: 58px; padding: 5px 4px; }
+  .bignumbers-icon { width: 18px; height: 18px; }
+  .bignumbers-value { font-size: 15px; }
+  .bignumbers-label { font-size: 10px; }
+  .bignumbers-back { width: 48px; height: 48px; }
+}
+
+/* The way into the tuning garage, beside the clubhouse's shelves: a pill
+   with a spanner on it, so it reads as its own door rather than another
+   shelf. The clubhouse stays up behind it. */
+.shop-garage {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 18px 0 13px;
+  border: none;
+  border-radius: 999px;
+  background-color: #fbf4dd;
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  box-shadow: 0 6px 16px rgba(60, 40, 12, 0.32), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.shop-garage:active { transform: scale(0.96); }
+
+.shop-garage:focus-visible {
+  outline: 3px solid #b7791f;
+  outline-offset: 2px;
+}
+
+.shop-garage-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.shop-garage-text { white-space: nowrap; }
+
+@media (hover: hover) {
+  .shop-garage:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 18px rgba(255, 200, 80, 0.7),
+                0 6px 16px rgba(60, 40, 12, 0.32);
+    transform: scale(1.04);
+  }
+}
+
+/* The tuning garage: a full-screen card drawn like the clubhouse workshop,
+   opened from the clubhouse beside its shop. A wooden header reads "Garage"
+   with the wallet in a gold pill on its right; under it the cart turning
+   slowly on a workshop turntable over a painted concrete floor on the left,
+   and on the right a column of three upgrade cards — Motor, Tyres and
+   Springs — each with its symbol, three gold pips for the level reached, the
+   cost of the next level and a thumb-sized Buy button, dimmed when the
+   wallet cannot cover it. The Back button sits bottom-left. */
+.garage-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 18px),
+    radial-gradient(130% 90% at 50% 0%, #4a5560 0%, #343e48 48%, #232a31 100%);
+  color: #f2ecdc;
+  pointer-events: auto;
+}
+
+.garage-screen[hidden] { display: none; }
+
+.garage-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#b07a3e, #875527 55%, #6b4019);
+  box-shadow: 0 6px 0 #4d2c10, 0 14px 28px rgba(8, 12, 16, 0.5),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.garage-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.garage-wallet {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+.garage-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The workshop stage: the painted concrete floor, the bay painted round it
+   and the turntable the cart turns on. */
+.garage-stage {
+  position: relative;
+  flex: none;
+  height: clamp(150px, 27vh, 230px);
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.05) 0 3px, transparent 3px 26px),
+    radial-gradient(120% 95% at 50% 18%, #aeb4ba 0%, #8e959c 46%, #6c737a 100%);
+  box-shadow: inset 0 0 0 2px rgba(20, 24, 28, 0.3), inset 0 16px 34px rgba(16, 22, 28, 0.34);
+}
+
+.garage-floor {
+  position: absolute;
+  inset: 12px;
+  border-radius: 12px;
+  border: 3px dashed rgba(242, 196, 60, 0.55);
+  pointer-events: none;
+}
+
+.garage-turntable {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: min(66%, 300px);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%) rotateX(66deg);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #20262c 0 12%, #3a424a 13% 24%, #2b3238 25% 58%, #4b545e 59% 88%, #2b3238 89% 100%);
+  box-shadow: 0 0 0 4px rgba(242, 196, 60, 0.7), 0 22px 30px rgba(14, 18, 22, 0.5),
+              inset 0 0 24px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.garage-turntable::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 2px solid rgba(246, 241, 226, 0.28);
+}
+
+.garage-canvas {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(88%, 470px);
+  height: auto;
+  aspect-ratio: 300 / 169;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.garage-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 2px;
+}
+
+/* One upgrade's card: its symbol on a badge, its name and what it does over
+   three gold pips for the levels reached, and the cost of the next level
+   over the Buy button. */
+.garage-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 96px;
+  padding: 12px 14px 12px 12px;
+  border-radius: 18px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 6px 16px rgba(6, 12, 18, 0.32), inset 0 0 0 1px rgba(120, 90, 30, 0.1),
+              inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+
+.garage-card.is-focused {
+  box-shadow: 0 0 0 2px #f2b21c, 0 8px 18px rgba(6, 12, 18, 0.4),
+              inset 0 0 0 1px rgba(120, 90, 30, 0.12);
+}
+
+.garage-card.is-short { opacity: 0.74; }
+
+.garage-badge {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: #3c4a58;
+  box-shadow: inset 0 0 0 2px rgba(246, 241, 226, 0.35), 0 2px 0 rgba(20, 28, 36, 0.5);
+}
+
+.garage-symbol {
+  width: 30px;
+  height: 30px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.garage-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.garage-name {
+  font: 800 18px/1.15 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.005em;
+}
+
+.garage-effect {
+  font: 700 11px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5a6b7c;
+}
+
+.garage-pips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.garage-pip {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(11, 18, 28, 0.14);
+  box-shadow: inset 0 1px 3px rgba(11, 18, 28, 0.3);
+}
+
+.garage-pip.is-filled {
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  box-shadow: 0 0 0 1px rgba(120, 74, 0, 0.45), 0 0 8px rgba(255, 200, 80, 0.75);
+}
+
+.garage-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.garage-cost {
+  font: 800 14px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #7a5320;
+}
+
+.garage-cost.is-maxed { color: #1f6a3a; }
+
+.garage-buy {
+  min-width: 88px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 3px 0 rgba(120, 74, 0, 0.45);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.garage-buy:active:not(:disabled) { transform: scale(0.95); }
+
+.garage-buy:disabled {
+  background: #cfc7b4;
+  color: #6a6455;
+  box-shadow: inset 0 0 0 1px rgba(60, 50, 30, 0.22);
+  cursor: default;
+  filter: saturate(0.55);
+}
+
+.garage-buy:focus-visible,
+.garage-back:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+.garage-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.garage-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(8, 12, 16, 0.4), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease;
+}
+
+.garage-back:active { transform: scale(0.94); }
+
+/* A wide panel sets the turntable on the left and the upgrades beside it on
+   the right, as the workshop is laid out. */
+@media (min-aspect-ratio: 1/1) {
+  .garage-body { flex-direction: row; align-items: stretch; }
+  .garage-stage { flex: 1.05 1 0; height: auto; }
+  .garage-list { flex: 1 1 0; width: auto; margin: 0; }
+}
+
+@media (hover: hover) {
+  .garage-buy:not(:disabled):hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+  }
+
+  .garage-back:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 20px rgba(255, 200, 80, 0.8),
+                0 6px 16px rgba(8, 12, 16, 0.34);
+    transform: scale(1.08);
+  }
+}
+
+@media (max-height: 430px) {
+  .garage-screen { gap: 8px; }
+  .garage-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .garage-title { font-size: 20px; }
+  .garage-wallet { padding: 4px 11px; font-size: 13px; }
+  .garage-stage { min-height: 120px; }
+  .garage-card { min-height: 68px; padding: 8px 10px 8px 9px; gap: 10px; border-radius: 14px; }
+  .garage-badge { width: 40px; height: 40px; }
+  .garage-symbol { width: 24px; height: 24px; }
+  .garage-name { font-size: 15px; }
+  .garage-pip { width: 14px; height: 14px; }
+  .garage-buy { min-height: 40px; min-width: 76px; padding: 0 13px; font-size: 13px; border-radius: 12px; }
+  .garage-cost { font-size: 12px; }
+  .garage-back { width: 48px; height: 48px; }
+  .shop-garage { min-height: 44px; padding: 0 14px 0 10px; font-size: 13px; }
+  .shop-garage-icon { width: 22px; height: 22px; }
+  .shop-foot { gap: 8px; }
+}
+
+/* The play button and the tutorial cap beside it: the gold disc stays the
+   way into the race, and the cap asks for the guided run again after it has
+   been taken once. Both take their own taps through the dock's layer. */
+.start-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.start-tutorial {
+  width: 58px;
+  height: 58px;
+  background-color: #fbf4dd;
+  box-shadow: 0 4px 12px rgba(6, 18, 31, 0.24), inset 0 0 0 1px rgba(138, 90, 18, 0.35);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+@media (max-height: 400px) {
+  .start-tutorial { width: 46px; height: 46px; }
+}
+
+/* The tutorial's card: a paper slip in the corner under the speed readout,
+   naming the lesson under way and holding the way out of it. Only its Skip
+   button takes taps, so the wheel and pedals beneath keep working. */
+#hud > .tutorial-card {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 76px);
+  left: calc(env(safe-area-inset-left) + 16px);
+  width: min(310px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 11px;
+  border-radius: 16px;
+  background: rgba(251, 247, 236, 0.94);
+  color: #141b26;
+  box-shadow: 0 10px 26px rgba(6, 18, 31, 0.28), inset 0 0 0 1px rgba(138, 90, 18, 0.28);
+  pointer-events: none;
+  transition: background-color 0.18s ease;
+}
+
+.tutorial-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tutorial-badge {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: #ffe08a;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 62%;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35);
+}
+
+.tutorial-step {
+  flex: 1 1 auto;
+  font: 800 11px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a5a12;
+}
+
+.tutorial-skip {
+  flex: none;
+  pointer-events: auto;
+  border: none;
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: #e7ebf0;
+  color: #141b26;
+  font: 700 12px/1.2 -apple-system, system-ui, sans-serif;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.14);
+  touch-action: manipulation;
+}
+
+.tutorial-skip:active { transform: scale(0.95); }
+
+.tutorial-title {
+  font: 800 17px/1.2 -apple-system, system-ui, sans-serif;
+  color: #141b26;
+}
+
+.tutorial-text {
+  font: 600 13px/1.4 -apple-system, system-ui, sans-serif;
+  color: #33414f;
+}
+
+.tutorial-dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+.tutorial-dots i {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(20, 27, 38, 0.14);
+}
+
+.tutorial-dots i.is-done { background: #2f9e44; }
+.tutorial-dots i.is-now { background: #f2b21c; }
+
+.tutorial-card.is-praise {
+  background: #eaf9e6;
+  animation: tutorial-pop 0.32s ease-out;
+}
+
+.tutorial-card.is-complete {
+  background: #fff4cf;
+  animation: tutorial-pop 0.42s ease-out;
+}
+
+@keyframes tutorial-pop {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@media (max-height: 430px) {
+  #hud > .tutorial-card {
+    top: calc(env(safe-area-inset-top) + 68px);
+    width: min(270px, calc(100vw - 32px));
+    padding: 8px 10px 9px;
+  }
+  .tutorial-title { font-size: 15px; }
+  .tutorial-text { font-size: 12px; }
+  .tutorial-dots { display: none; }
+}
+
+/* The tutorial's pointer: a gold disc with a chevron bouncing over the cart.
+   The scene moves its outer box every frame; the arrow bobs inside it, so
+   the transform the scene sets stays its own. */
+#hud > .tutorial-pointer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.tutorial-pointer-arrow {
+  display: block;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background-color: #f2b21c;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 62%;
+  box-shadow: 0 6px 16px rgba(6, 18, 31, 0.35), inset 0 0 0 2px rgba(255, 246, 220, 0.75);
+  animation: tutorial-bob 0.9s ease-in-out infinite;
+}
+
+@keyframes tutorial-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* The wildlife guide: a full-screen nature journal over the warm green
+   baize, opened from the trophy cabinet beside Big Numbers. A wooden header
+   reads "Wildlife Guide" with the wallet in a gold pill on its right; under
+   it a row of course tabs — the picked one in gold and the rest in paper —
+   and the picked course's page: its name and colours, the count of creatures
+   spotted, the dimmed card of a course with no sightings yet, and a grid of
+   creature cards, each with a line silhouette of the creature, its name and
+   a green tick once spotted or a dim dash until then. The Back button sits
+   bottom-left and every tab, card and button is thumb-sized. */
+.wildlife-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+           calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 12px),
+    radial-gradient(130% 90% at 50% 0%, #3e7d55 0%, #2b5e40 46%, #1e4631 100%);
+  color: #f2ecdc;
+  pointer-events: auto;
+}
+
+.wildlife-screen[hidden] { display: none; }
+
+.wildlife-sign {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 20, 6, 0.1) 0 2px, transparent 2px 11px),
+    linear-gradient(#b07a3e, #875527 55%, #6b4019);
+  box-shadow: 0 6px 0 #4d2c10, 0 14px 28px rgba(8, 22, 12, 0.45),
+              inset 0 1px 0 rgba(255, 238, 208, 0.35);
+  color: #fff6e2;
+}
+
+.wildlife-title {
+  font: 800 26px/1.1 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.55);
+}
+
+.wildlife-wallet {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 2px 0 rgba(120, 74, 0, 0.4);
+}
+
+/* The course tabs: one for every course in a single row that scrolls across
+   the panel when they do not all fit, the picked one in gold and the rest
+   in paper. Each is thumb-sized for touch. */
+.wildlife-tabs {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+}
+
+.wildlife-tab {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: #fbf7ec;
+  color: #141b26;
+  font: 800 14px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 10px rgba(8, 22, 12, 0.28), inset 0 0 0 1px rgba(120, 90, 30, 0.18);
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease, color 0.12s ease;
+}
+
+.wildlife-tab.is-picked {
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  box-shadow: 0 0 0 2px rgba(255, 243, 190, 0.85), 0 6px 14px rgba(8, 22, 12, 0.36),
+              inset 0 0 0 1px rgba(120, 74, 0, 0.35);
+}
+
+.wildlife-tab:active { transform: scale(0.95); }
+
+.wildlife-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+/* The picked course's page: a paper page of the journal with the course's
+   name and colours over its creature cards. */
+.wildlife-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 16px 18px 18px;
+  border-radius: 20px;
+  background: #fbf7ec;
+  color: #141b26;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.3), inset 0 0 0 1px rgba(120, 90, 30, 0.1),
+              inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.wildlife-course {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wildlife-chip {
+  flex: none;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(20, 38, 28, 0.22);
+  overflow: hidden;
+}
+
+.wildlife-chip-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 45%;
+}
+
+.wildlife-course-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 800 20px/1.15 -apple-system, system-ui, sans-serif;
+}
+
+.wildlife-count {
+  flex: none;
+  margin-left: auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(183, 121, 31, 0.14);
+  color: #8a5a0a;
+  font: 800 12px/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(183, 121, 31, 0.24);
+}
+
+/* The dimmed card of a course nothing has been spotted on yet. */
+.wildlife-empty {
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: #ece6d6;
+  color: #6a6350;
+  font: 800 15px/1.3 -apple-system, system-ui, sans-serif;
+  text-align: center;
+  opacity: 0.82;
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.wildlife-empty[hidden] { display: none; }
+
+/* The creatures: a grid of cards, each with its silhouette, its name and
+   its mark — a green tick once spotted, a dim dash until then. */
+.wildlife-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wildlife-creature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 104px;
+  padding: 10px 6px 8px;
+  border-radius: 14px;
+  background: #fffdf7;
+  color: #141b26;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(44, 32, 12, 0.1), inset 0 0 0 1px rgba(11, 18, 28, 0.08);
+}
+
+.wildlife-creature.is-empty {
+  background: #f2ead7;
+  opacity: 0.66;
+}
+
+.wildlife-art {
+  width: 46px;
+  height: 46px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.wildlife-creature-name {
+  font: 800 13px/1.2 -apple-system, system-ui, sans-serif;
+}
+
+.wildlife-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  color: #9a927c;
+  font: 800 15px/1 -apple-system, system-ui, sans-serif;
+}
+
+.wildlife-mark.is-spotted {
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 246, 214, 0.45));
+}
+
+.wildlife-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.wildlife-back {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fbf4dd;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 46%;
+  box-shadow: 0 6px 16px rgba(8, 22, 12, 0.36), inset 0 0 0 1px rgba(120, 90, 30, 0.3);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.12s ease,
+              box-shadow 0.12s ease;
+}
+
+.wildlife-back:active { transform: scale(0.94); }
+
+.wildlife-back:focus-visible,
+.wildlife-tab:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .wildlife-tab:not(.is-picked):hover {
+    background-color: #fff8e2;
+    box-shadow: 0 0 0 2px #e3a92c, 0 0 18px rgba(255, 200, 80, 0.7),
+                0 4px 10px rgba(8, 22, 12, 0.28);
+    transform: scale(1.04);
+  }
+
+  .wildlife-back:hover {
+    background-color: #fff3cf;
+    box-shadow: 0 0 0 2px #e0a62a, 0 0 20px rgba(255, 200, 80, 0.8),
+                0 6px 16px rgba(8, 22, 12, 0.3);
+    transform: scale(1.08);
+  }
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .wildlife-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-height: 430px) {
+  .wildlife-screen { gap: 6px; }
+  .wildlife-sign { padding: 6px 12px 6px 14px; border-radius: 14px; }
+  .wildlife-title { font-size: 20px; }
+  .wildlife-wallet { padding: 4px 11px; font-size: 13px; }
+  .wildlife-tab { min-height: 38px; font-size: 13px; padding: 0 12px; }
+  .wildlife-page { gap: 8px; padding: 10px 12px 12px; border-radius: 16px; }
+  .wildlife-course-name { font-size: 17px; }
+  .wildlife-empty { padding: 8px 12px; font-size: 13px; }
+  .wildlife-creature { min-height: 72px; padding: 6px 4px; }
+  .wildlife-art { width: 32px; height: 32px; }
+  .wildlife-creature-name { font-size: 12px; }
+  .wildlife-back { width: 48px; height: 48px; }
 }

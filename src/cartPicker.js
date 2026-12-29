@@ -3,15 +3,22 @@
 // screen made for it rather than in a strip under the title. A cart the
 // clubhouse still keeps locked (see src/shop.js) is left out until it is
 // bought.
+//
+// A mouse passing over a card shows its cart on the pad at once, before
+// anything is clicked (`onPreview`), and the cart picked comes back when the
+// mouse leaves the cards (`onPreviewEnd`). A touch screen has no hover, so
+// there a tap alone chooses.
 
 import { CART_SKINS, BODY_LABELS } from './models/skins.js';
 import { isUnlocked } from './shop.js';
 import { ChoiceScreen } from './choiceScreen.js';
 
 export class CartPicker {
-  constructor({ onPick, onNext, onBack }) {
+  constructor({ onPick, onNext, onBack, onPreview, onPreviewEnd }) {
     this.onPick = onPick;
     this.onNext = onNext;
+    this.onPreview = onPreview;
+    this.onPreviewEnd = onPreviewEnd;
     this.cards = new Map();
     this.current = null;
     this.shown = '';
@@ -76,6 +83,14 @@ export class CartPicker {
     label.textContent = kind;
 
     button.append(chip, name, label);
+    // A mouse over the card shows its cart on the pad straight away, before
+    // it is clicked; leaving the card puts the cart picked back on the pad.
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') this.onPreview?.(skin.id);
+    });
+    button.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') this.onPreviewEnd?.();
+    });
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       this.pick(skin.id);

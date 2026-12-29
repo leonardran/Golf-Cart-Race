@@ -1,7 +1,11 @@
 // The course's own sound: wind over the fairways, birdsong that comes and
-// goes across them, the cart's motor humming louder as it climbs in speed, and
-// a splash when the cart drives into a pond. Everything is synthesised in Web
-// Audio from the one context src/sfx.js keeps, so nothing is loaded.
+// goes across them, the cart's motor humming louder as it climbs in speed, a
+// splash when the cart drives into a pond, and the thunder of a storm
+// rolling out over the hills. An electric cart — the Tesla and the Lynk & Co
+// of the brand pack — has no rumbling engine: it is near silent at a
+// standstill and only its smooth electric whine rises with the speed.
+// Everything is synthesised in Web Audio from the one context src/sfx.js
+// keeps, so nothing is loaded.
 //
 // The context starts suspended, so nothing sounds before the player's first
 // gesture has started it: start() is called again and again until it can build
@@ -17,6 +21,10 @@ const BIRD_GAP_MAX = 7.5;
 const MOTOR_IDLE = 0.012; // the hum at a standstill, only just there
 const MOTOR_TOP = 0.05; // what the speed adds to it
 const WHINE_TOP = 0.016; // and what it adds to the electric whine
+const EV_HUM_IDLE = 0.002; // the quiet low hum of an electric cart at rest
+const EV_HUM_TOP = 0.008; // what the speed adds to it
+const EV_IDLE = 0.005; // the electric whine at a standstill
+const EV_TOP = 0.03; // and what the speed adds to the whine
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -46,6 +54,9 @@ export function createAmbience() {
   let motor = null;
   let birdTimer = BIRD_FIRST;
   let running = false;
+  // The thunderclaps on their way, so the finish can take them with the rest
+  // of the sound before they have rolled out.
+  const pending = new Set();
 
   function build() {
     // Wind: a long loop of air through a low filter, with a slow swell on its
@@ -81,7 +92,7 @@ export function createAmbience() {
     gust.connect(gustGain).connect(filter.frequency);
     gust.start();
 
-    wind = { source, gain, oscillators: [swell, gust] };
+    wind = { source, gain, filter, oscillators: [swell, gust] };
 
     // The motor: a saw through a low filter for the hum, and a sine on top of
     // it for the whine a cart's electric motor makes. Both rise with speed.
@@ -151,17 +162,37 @@ export function createAmbience() {
     }
   }
 
-  function update(dt, speedNorm) {
+  /// One frame of the course's sound: the wind rises with the weather's
+  /// gusts, the motor follows the cart's speed — the engine's rumble for a
+  /// combustion cart, and only a quiet smooth whine for an electric one —
+  /// and the birds call now and then.
+  function update(dt, speedNorm, windStrength = 0, electric = false) {
     if (!running) start();
     if (!running) return;
 
     const speed = clamp(speedNorm, 0, 1);
+    const blow = clamp(windStrength, 0, 1.6);
     const now = ctx.currentTime;
-    motor.hum.frequency.setTargetAtTime(46 + speed * 92, now, 0.12);
-    motor.whine.frequency.setTargetAtTime(300 + speed * 640, now, 0.12);
-    motor.filter.frequency.setTargetAtTime(260 + speed * 780, now, 0.12);
-    motor.gain.gain.setTargetAtTime(MOTOR_IDLE + speed * MOTOR_TOP, now, 0.15);
-    motor.whineGain.gain.setTargetAtTime(0.003 + speed * WHINE_TOP, now, 0.18);
+    // The wind over the fairways rises with the weather's gusts and drops
+    // away again as they pass, and its filter opens as it blows harder.
+    wind.gain.gain.setTargetAtTime(WIND_LEVEL * (0.42 + blow * 0.7), now, 0.3);
+    wind.filter.frequency.setTargetAtTime(460 + blow * 760, now, 0.3);
+    // The motor: combustion carts rumble on their sawtooth hum, while an
+    // electric cart stays near silent at rest and lets its smooth sine
+    // whine rise with the speed, higher and clearer as it gathers pace.
+    motor.hum.frequency.setTargetAtTime(electric ? 96 + speed * 260 : 46 + speed * 92, now, 0.12);
+    motor.whine.frequency.setTargetAtTime(electric ? 520 + speed * 1150 : 300 + speed * 640, now, 0.12);
+    motor.filter.frequency.setTargetAtTime(electric ? 480 + speed * 1500 : 260 + speed * 780, now, 0.12);
+    motor.gain.gain.setTargetAtTime(
+      electric ? EV_HUM_IDLE + speed * EV_HUM_TOP : MOTOR_IDLE + speed * MOTOR_TOP,
+      now,
+      electric ? 0.22 : 0.15
+    );
+    motor.whineGain.gain.setTargetAtTime(
+      electric ? EV_IDLE + speed * EV_TOP : 0.003 + speed * WHINE_TOP,
+      now,
+      0.18
+    );
 
     birdTimer -= dt;
     if (birdTimer > 0) return;
@@ -211,12 +242,129 @@ export function createAmbience() {
     thump.stop(now + 0.32);
   }
 
+  /// The thunder of a bolt struck `delay` seconds before it is heard: a
+  /// bright crack when the strike was close, and a long roll of low noise
+  /// that swells and fades a few times as it passes over the hills —
+  /// nearer and louder and longer the closer it struck, and a soft mutter
+  /// from far off. The flash has already gone by the time it arrives.
+  function thunder(delay = 0, strength = 1) {
+    if (!running) start();
+    if (!running) return;
+    const amount = clamp(strength, 0.05, 1);
+    const at = ctx.currentTime + Math.max(0, delay);
+    const length = 2.6 + amount * 1.6;
+
+    // The crack: a bright snap of noise through a band that closes down,
+    // only on a strike close enough to carry one; far off, only the roll of
+    // it arrives.
+    if (amount > 0.35) {
+      const crack = ctx.createBufferSource();
+      crack.buffer = noiseBuffer(ctx);
+      const crackFilter = ctx.createBiquadFilter();
+      crackFilter.type = 'bandpass';
+      crackFilter.Q.value = 0.8;
+      crackFilter.frequency.setValueAtTime(2000 + amount * 900, at);
+      crackFilter.frequency.exponentialRampToValueAtTime(500, at + 0.3);
+      const crackGain = ctx.createGain();
+      crackGain.gain.setValueAtTime(0.0001, at);
+      crackGain.gain.exponentialRampToValueAtTime(0.5 * amount * amount, at + 0.012);
+      crackGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.25 + amount * 0.15);
+      crack.connect(crackFilter).connect(crackGain).connect(audioOutput());
+      crack.start(at);
+      crack.stop(at + 0.5);
+      pending.add(crack);
+      crack.onended = () => pending.delete(crack);
+    }
+
+    // The roll: the air slowed and looped through a low filter that closes
+    // as it passes, swelling and fading a few times as it rolls out over
+    // the hills, so a near strike booms and a far one only mutters.
+    const roll = ctx.createBufferSource();
+    roll.buffer = noiseBuffer(ctx);
+    roll.loop = true;
+    roll.playbackRate.value = 0.55 + amount * 0.35;
+    const rollFilter = ctx.createBiquadFilter();
+    rollFilter.type = 'lowpass';
+    rollFilter.Q.value = 0.7;
+    rollFilter.frequency.setValueAtTime(320 + amount * 950, at);
+    rollFilter.frequency.exponentialRampToValueAtTime(70, at + length);
+    const rollGain = ctx.createGain();
+    rollGain.gain.setValueAtTime(0.0001, at);
+    rollGain.gain.exponentialRampToValueAtTime(
+      0.62 * amount,
+      at + 0.04 + (1 - amount) * 0.18
+    );
+    rollGain.gain.exponentialRampToValueAtTime(0.3 * amount, at + length * 0.3);
+    rollGain.gain.exponentialRampToValueAtTime(0.42 * amount, at + length * 0.46);
+    rollGain.gain.exponentialRampToValueAtTime(0.18 * amount, at + length * 0.68);
+    rollGain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    roll.connect(rollFilter).connect(rollGain).connect(audioOutput());
+    roll.start(at);
+    roll.stop(at + length + 0.05);
+    pending.add(roll);
+    roll.onended = () => pending.delete(roll);
+  }
+
+  /// The lighthouse's foghorn: one long low note rolling out across the sea
+  /// haze — a pair of low reeds a shade apart so the tone beats slowly,
+  /// through a low filter, swelling in and fading away over a couple of
+  /// seconds, like a horn heard from the cliff top.
+  function foghorn() {
+    if (!running) start();
+    if (!running) return;
+    const now = ctx.currentTime;
+    const length = 2.8;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(260, now);
+    filter.Q.value = 0.7;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.3, now + 0.5);
+    gain.gain.setValueAtTime(0.3, now + 1.5);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+    filter.connect(gain).connect(audioOutput());
+
+    // The horn's low reeds a little apart, so the note beats as one horn
+    // against another far off, and a softer second an octave up gives it the
+    // growl of a real foghorn rather than a pure tone.
+    for (const [frequency, level, type] of [
+      [74, 0.55, 'sawtooth'],
+      [74.6, 0.35, 'sawtooth'],
+      [148.5, 0.16, 'triangle']
+    ]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency, now);
+      const amp = ctx.createGain();
+      amp.gain.value = level;
+      osc.connect(amp).connect(filter);
+      osc.start(now);
+      osc.stop(now + length + 0.05);
+      pending.add(osc);
+      osc.onended = () => pending.delete(osc);
+    }
+  }
+
   /// Fades the course out and stops its loops; safe to call any number of
-  /// times, and the scene calls it when it is torn down.
+  /// times, and the scene calls it when it is torn down. A thunderclap
+  /// still to arrive goes with the rest of the sound — the finish takes it
+  /// with it, and the pause card holds it with the context it is due in.
   function stop() {
     if (!running) return;
     running = false;
     const at = ctx.currentTime;
+    for (const node of pending) {
+      try {
+        // Stopped before it was due to sound, a thunderclap never plays.
+        node.stop(at);
+      } catch {
+        // Already stopped: nothing to do.
+      }
+    }
+    pending.clear();
     wind.gain.gain.setTargetAtTime(0, at, 0.08);
     motor.gain.gain.setTargetAtTime(0, at, 0.08);
     motor.whineGain.gain.setTargetAtTime(0, at, 0.08);
@@ -232,5 +380,5 @@ export function createAmbience() {
     ctx = null;
   }
 
-  return { start, update, splash, stop };
+  return { start, update, splash, thunder, foghorn, stop };
 }

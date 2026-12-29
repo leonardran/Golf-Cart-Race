@@ -158,6 +158,121 @@ const COURSES = [
       trees: ['#4a9440', '#5aa84b', '#3f8a3a'],
       treeCount: 170, pine: 0.1
     }
+  },
+  {
+    // The cliffside links: a tight loop high along a sea cliff, its ground
+    // climbing and falling sharply in steep swells and twists. Two ponds are
+    // cut into the infield, a greenside bunker guards its green, and the
+    // green itself is cut on the slope rather than levelled flat.
+    name: 'Cliffside Links',
+    blurb: 'Tight and steep along the sea cliff.',
+    points: [
+      [0, -60], [44, -74], [88, -70], [124, -44], [116, -10], [134, 18],
+      [122, 48], [84, 62], [44, 46], [12, 64], [-10, 88], [-50, 76],
+      [-92, 84], [-124, 52], [-120, 10], [-132, -26], [-100, -54],
+      [-80, -80], [-38, -86]
+    ],
+    hazards: [
+      { type: 'pond', x: -74, z: 14, r: 14 },
+      { type: 'pond', x: 28, z: 20, r: 12 },
+      // The greenside bunker: sand at the green's own rim, on the side away
+      // from the path.
+      { type: 'bunker', x: 84, z: 15, r: 5 },
+      { type: 'green', x: 78, z: 28, r: 12, slope: { x: 0.06, z: 0.03 } }
+    ],
+    terrain: { hills: 5.0, swell: 3.6, ripple: 1.2, twist: 4.0 },
+    bounds: { x: 200, z: 140 },
+    // The seaward point the lighthouse stands on: the high headland out past
+    // the eastern rim of the loop, where the ground climbs above the course
+    // and falls away to the sea haze (see src/course/lighthouse.js).
+    lighthouse: { x: 190, z: -26 },
+    theme: {
+      sky: '#a9e6fe', fog: '#d8eef0', fogNear: 100, fogFar: 350,
+      ground: '#c9bd94', fairway: '#48a894', stripe: '#3e9a86',
+      rough: '#d8cca2', green: '#7cd9b6', sand: '#f4ead0',
+      trees: ['#2e7f6d', '#3b9380', '#256a5b', '#48a088'],
+      treeCount: 150, pine: 0.3
+    }
+  },
+  {
+    // Redrock Canyon: a tight loop threading red sandstone buttes and dry
+    // washes, climbing and falling through steep gullies of red ribs and
+    // hollows. A bright spring pond is cut into the infield, a stone-rimmed
+    // bunker guards the green, and the green itself is raised on a ledge.
+    name: 'Redrock Canyon',
+    blurb: 'Tight and steep through the red rock.',
+    points: [
+      [0, -70], [52, -82], [100, -68], [128, -34], [110, -2], [136, 28],
+      [118, 62], [76, 76], [42, 54], [10, 72], [-16, 94], [-58, 82],
+      [-98, 90], [-130, 58], [-122, 18], [-138, -18], [-108, -50],
+      [-84, -78], [-42, -86]
+    ],
+    hazards: [
+      { type: 'pond', x: 28, z: 8, r: 14 },
+      // The bunker at the green's rim, stone-rimmed (`rim`): a ring of
+      // sandstone blocks holds its sand in.
+      { type: 'bunker', x: 56, z: 11, r: 6, rim: true },
+      // The green is raised on a ledge (`raise`): its surface stands this far
+      // over the ground beneath it, the bank at its rim climbing to it.
+      { type: 'green', x: 52, z: 26, r: 12, raise: 2.4 }
+    ],
+    terrain: { hills: 4.6, swell: 3.1, ripple: 1.5, twist: 2.6 },
+    bounds: { x: 205, z: 150 },
+    // The sandstone buttes the loop threads: red pillars standing in the
+    // rough and the infield, solid to the cart and the rivals (see
+    // buildButtes in src/course/course.js).
+    buttes: [
+      { x: 90, z: -20, r: 9, h: 14 },
+      { x: -80, z: -40, r: 10, h: 15 },
+      { x: 150, z: -20, r: 10, h: 15 },
+      { x: 70, z: 100, r: 11, h: 16 },
+      { x: -100, z: 60, r: 10, h: 15 },
+      { x: -20, z: -100, r: 10, h: 14 }
+    ],
+    theme: {
+      sky: '#c6e5f4', fog: '#eddcbd', fogNear: 130, fogFar: 470,
+      ground: '#c1753f', fairway: '#9aa878', stripe: '#8c9a6b',
+      rough: '#c4682f', green: '#b7cd8c', sand: '#f0d8a8',
+      trees: ['#7c8a58', '#8d9b68', '#6d7b4d', '#99a675'],
+      treeCount: 110, pine: 0.08,
+      rock: '#b65a33'
+    }
+  },
+  {
+    // The practice ground: a wide, open loop away from the cups (see
+    // RACE_COURSE_COUNT below), laid out so every thing the course can
+    // hold is out on it at once — the long start straight is left free for
+    // the kicker ramp, the top-right corner is cut by the dirt shortcut and
+    // its own narrow ramp, and the ponds, bunkers and greens sit in the
+    // infield clear of both, so the player can go round and try each one.
+    name: 'Practice Ground',
+    blurb: 'Every course feature to practise on.',
+    practice: true,
+    points: [
+      [-85, -135], [-20, -135], [45, -135], [100, -135], [132, -128],
+      [150, -100], [152, -45], [152, 15], [152, 72], [148, 102],
+      [118, 128], [60, 130], [0, 128], [-60, 130], [-118, 128],
+      [-148, 102], [-152, 60], [-152, 0], [-152, -60], [-148, -100],
+      [-126, -128]
+    ],
+    hazards: [
+      { type: 'pond', x: -40, z: -25, r: 18 },
+      { type: 'pond', x: -85, z: 62, r: 13 },
+      { type: 'bunker', x: 62, z: -76, r: 12 },
+      { type: 'bunker', x: -95, z: 8, r: 9 },
+      { type: 'green', x: 18, z: 52, r: 12 },
+      { type: 'green', x: -92, z: -84, r: 11 },
+      { type: 'green', x: 82, z: 22, r: 11 }
+    ],
+    terrain: { hills: 1.4, swell: 0.9, ripple: 0.45, twist: 1.2 },
+    bounds: { x: 270, z: 190 },
+    theme: {
+      sky: '#a9dcf5', fog: '#d8eef7', fogNear: 150, fogFar: 480,
+      ground: '#4c8f44', fairway: '#71bd5c', stripe: '#62b04e',
+      rough: '#478540', green: '#8fe070', sand: '#f4e2ae',
+      trees: ['#3f8a3a', '#4d9b43', '#5aa84b', '#2f7a36'],
+      treeCount: 240, pine: 0.3
+    }
   }
 ];
 
@@ -165,7 +280,21 @@ const COURSES = [
 // size; every course's own bounds ride on its layout as `layout.bounds`.
 export const COURSE_BOUNDS = COURSES[0].bounds;
 
+// Every course the list holds, the practice ground among them.
 export const COURSE_COUNT = COURSES.length;
+
+// The courses a championship is raced over: every course but the practice
+// ground, in the order of the course list.
+const RACE_COURSES = COURSES.filter((course) => !course.practice);
+export const RACE_COURSE_COUNT = RACE_COURSES.length;
+
+/// The course the race-th race of a championship is run on (the first race
+/// is 0, as the cup keeps it), so the cup goes round the race courses and
+/// never stops on the practice ground.
+export function cupCourseIndex(race) {
+  const index = ((race | 0) % RACE_COURSE_COUNT + RACE_COURSE_COUNT) % RACE_COURSE_COUNT;
+  return COURSES.indexOf(RACE_COURSES[index]);
+}
 
 export function courseName(index) {
   return COURSES[clampIndex(index)].name;
@@ -178,10 +307,14 @@ export function courseList() {
   return COURSES.map((course) => ({
     name: course.name,
     blurb: course.blurb,
+    practice: Boolean(course.practice),
     fairway: course.theme.fairway,
     ground: course.theme.ground,
     sky: course.theme.sky,
-    fog: course.theme.fog
+    fog: course.theme.fog,
+    green: course.theme.green,
+    sand: course.theme.sand,
+    trees: course.theme.trees
   }));
 }
 
@@ -246,7 +379,9 @@ export function createLayout(index = 0) {
   const sampleHeights = points.map((p) => baseHeight(p.x, p.z));
   const hazards = course.hazards.map((hazard) => ({
     ...hazard,
-    y: baseHeight(hazard.x, hazard.z)
+    // A raised green (`raise`) sits its surface that far over the ground
+    // beneath it: the bank at its rim climbs up to it (see Redrock Canyon).
+    y: baseHeight(hazard.x, hazard.z) + (hazard.raise ?? 0)
   }));
 
   // A bunker at the edge of each green, on the side facing away from the
@@ -340,7 +475,14 @@ export function createLayout(index = 0) {
         h = h * (1 - f) + (hazard.y - 0.9) * f;
       } else if (hazard.type === 'green') {
         const f = 1 - smoothstep(hazard.r - 1, hazard.r + 6, d);
-        h = h * (1 - f) + hazard.y * f;
+        // A green is levelled flat into the ground — unless it carries a
+        // slope, the green cut on a tilt so its surface rises across it:
+        // the height at (x, z) is the middle's plus the fall of the slope
+        // out from it (see Cliffside Links' sloping green).
+        const level = hazard.slope
+          ? hazard.y + hazard.slope.x * (x - hazard.x) + hazard.slope.z * (z - hazard.z)
+          : hazard.y;
+        h = h * (1 - f) + level * f;
       }
     }
     return h;
@@ -350,6 +492,12 @@ export function createLayout(index = 0) {
     name: course.name,
     blurb: course.blurb,
     bounds,
+    // The seaward point a course raises its lighthouse on, or null on the
+    // courses that have none.
+    lighthouse: course.lighthouse ?? null,
+    // The sandstone buttes a canyon course's loop threads, or none on the
+    // courses that have no rock to stand.
+    buttes: course.buttes ?? [],
     theme: course.theme,
     curve,
     points,
@@ -359,6 +507,15 @@ export function createLayout(index = 0) {
     sampleHeights,
     hazards,
     nearest,
-    heightAt
+    heightAt,
+    // The flat far ground the horizon sits on has to lie under the course's
+    // lowest hollow, or it would cut across the valleys and hide the cart
+    // driving through them: a course whose terrain reaches lower than the
+    // usual -6 m takes its far ground down with it (see src/course/course.js).
+    groundY: Math.min(-6, -(course.terrain.hills + course.terrain.swell + course.terrain.ripple) - 2.5),
+    // The ground before the path, the ponds and the greens are shaped into
+    // it: the course's own hills, which the pitch mini game reads to lay the
+    // course's rolling grounds round its football field.
+    reliefAt: baseHeight
   };
 }

@@ -85,6 +85,229 @@ export const MONKEYS = [
     cap: '#fbd34d',
     shorts: '#1f3f6e',
     unlock: 'cap-lifeguard'
+  },
+  // The costumes: drivers in the clothes and the headgear of the themed
+  // carts' trades — a firefighter's helmet, a hard hat, a chef's toque, a
+  // ranger's campaign hat, a peaked cap, a hi-vis vest and an apron (see
+  // src/models/monkey.js).
+  {
+    id: 'blaze',
+    name: 'Blaze',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#26262a',
+    cap: '#f4c430',
+    shorts: '#26262a',
+    hat: 'helmet',
+    stripe: '#f4c430'
+  },
+  {
+    id: 'cooper',
+    name: 'Cooper',
+    fur: '#6b4526',
+    skin: '#e8c299',
+    shirt: '#3a6fb5',
+    cap: '#1f2f5c',
+    shorts: '#1f2f5c',
+    hat: 'peaked'
+  },
+  {
+    id: 'doc',
+    name: 'Doc',
+    fur: '#a9703f',
+    skin: '#f0cba6',
+    shirt: '#f4f6f3',
+    cap: '#f4f6f3',
+    shorts: '#2f9e78'
+  },
+  {
+    id: 'handy',
+    name: 'Handy',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#e07a1f',
+    cap: '#f4c430',
+    shorts: '#2f3a46',
+    hat: 'hardhat',
+    stripe: '#f4f4f0'
+  },
+  {
+    id: 'scoop',
+    name: 'Scoop',
+    fur: '#a9703f',
+    skin: '#f0cba6',
+    shirt: '#f6d7e0',
+    cap: '#f2f4f2',
+    shorts: '#e4578f',
+    apron: '#fbf7f7'
+  },
+  {
+    id: 'flint',
+    name: 'Flint',
+    fur: '#6b4526',
+    skin: '#e8c299',
+    shirt: '#7a7a4a',
+    cap: '#4f5a2b',
+    shorts: '#4f5a2b',
+    hat: 'ranger'
+  },
+  {
+    id: 'skip',
+    name: 'Skip',
+    fur: '#7a5230',
+    skin: '#eac596',
+    shirt: '#e07a1f',
+    cap: '#2f6b45',
+    shorts: '#2f3a2a',
+    stripe: '#f4f4f0'
+  },
+  {
+    id: 'posty',
+    name: 'Posty',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#2f6fb8',
+    cap: '#1f3f7a',
+    shorts: '#2b3040',
+    hat: 'peaked'
+  },
+  {
+    id: 'jet',
+    name: 'Jet',
+    fur: '#a9703f',
+    skin: '#f0cba6',
+    shirt: '#2f4a8c',
+    cap: '#2f4a8c',
+    shorts: '#2f3a46',
+    vest: '#f4a62a',
+    stripe: '#f4f4f0'
+  },
+  {
+    id: 'frank',
+    name: 'Frank',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#d62828',
+    cap: '#f6f6f2',
+    shorts: '#2b2b2e',
+    hat: 'toque',
+    apron: '#f6f6f2'
+  },
+  // The movie pack's drivers: each wears the costume of the movie cart it
+  // comes with, and is unlocked with that cart bought in the clubhouse.
+  {
+    id: 'marty',
+    name: 'Marty',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#f4f2ea',
+    cap: '#3a3f47',
+    shorts: '#3d6fb5',
+    hat: 'headphones',
+    vest: '#c92a2a',
+    unlock: 'movie-bttf'
+  },
+  {
+    id: 'egon',
+    name: 'Egon',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#d9c8a2',
+    cap: '#d9c8a2',
+    shorts: '#d9c8a2',
+    unlock: 'movie-ghostbusters'
+  },
+  {
+    id: 'bruce',
+    name: 'Bruce',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#1b1d22',
+    cap: '#14161a',
+    shorts: '#1b1d22',
+    hat: 'cowl',
+    unlock: 'movie-batmobile'
+  },
+  {
+    id: 'shaggy',
+    name: 'Shaggy',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#5aa85a',
+    cap: '#8b5a2b',
+    shorts: '#c9a66b',
+    hat: 'none',
+    unlock: 'movie-mystery'
+  },
+  {
+    id: 'grant',
+    name: 'Grant',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#d9c9a0',
+    cap: '#8b6b3a',
+    shorts: '#6b6b4a',
+    hat: 'ranger',
+    unlock: 'movie-jurassic'
+  },
+  {
+    id: 'dash',
+    name: 'Dash',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#f4f2e8',
+    cap: '#f4f2e8',
+    shorts: '#f4f2e8',
+    hat: 'helmet',
+    unlock: 'movie-herbie'
+  },
+  // The space pack's drivers: each wears the suit of the space cart they
+  // come with, and is unlocked with that cart bought in the clubhouse.
+  {
+    id: 'orbit',
+    name: 'Orbit',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#f2f4f0',
+    cap: '#f2f4f0',
+    shorts: '#e9ece7',
+    hat: 'astro',
+    stripe: '#d62828',
+    unlock: 'space-lunar'
+  },
+  {
+    id: 'dusty',
+    name: 'Dusty',
+    fur: '#6b4526',
+    skin: '#e8c299',
+    shirt: '#2f5fa8',
+    cap: '#2f3a4a',
+    shorts: '#2f5fa8',
+    hat: 'headphones',
+    unlock: 'space-mars'
+  },
+  {
+    id: 'comet',
+    name: 'Comet',
+    fur: '#a9703f',
+    skin: '#f0cba6',
+    shirt: '#f08a24',
+    cap: '#f4f5f2',
+    shorts: '#f08a24',
+    hat: 'astro',
+    unlock: 'space-shuttle'
+  },
+  {
+    id: 'rig',
+    name: 'Rig',
+    fur: '#8b5a2b',
+    skin: '#eac596',
+    shirt: '#2f5fa8',
+    cap: '#f4c430',
+    shorts: '#3a4a5a',
+    hat: 'hardhat',
+    vest: '#f08a24',
+    unlock: 'space-crawler'
   }
 ];
 

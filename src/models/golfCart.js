@@ -2,25 +2,91 @@
 // pitch and heading, applied in that order. The front wheels turn on their own
 // pivots and all four spin, so the game can steer and roll them.
 //
-// createGolfCart(skin) builds one cart from src/models/skins.js: the body style
-// gives it its silhouette — an open two seater, a cargo bed, a racing frame —
-// and the skin its paintwork and the livery on its panels.
+// The body rides on its springs over the wheels (see ./suspension.js): its
+// parts are built in `parts`, the sprung body's own group, which the game
+// heaves, pitches and rolls over the wheels with `setSuspension`, while the
+// wheel pivots in `wheels` stay planted on the ground.
+//
+// createGolfCart(skin, liveries) builds one cart from src/models/skins.js:
+// the body style gives it its silhouette — an open two seater, a cargo bed,
+// a racing frame — and the skin its paintwork and the livery on its panels.
+// A themed body style — the fire tender, the police patrol and the rest —
+// is handed to src/models/themedCart.js, which builds it with the shape and
+// fittings of its trade. `liveries` names the ones the clubhouse has sold,
+// painted over the paint (see src/models/liveries.js).
+//
+// The detailed fittings every cart shares — the treaded wheels on spoked
+// rims, the rounded seat, the dash and its dials, the steering wheel, the
+// lamp bezels, the step boards and the wheel arches — are built in
+// src/models/cartKit.js, so every cart in the game wears them.
 
 import * as THREE from 'three';
-import { material, part, limb } from './parts.js';
+import { material, part, limb, roundedBox, mergePieces, mergeModel } from './parts.js';
+import { createSprings } from './suspension.js';
 import { CART_SKINS } from './skins.js';
 import { liveryTexture } from './livery.js';
+import { liveryById } from './liveries.js';
+import { createThemedCart, isThemedBody } from './themedCart.js';
+import {
+  WHEEL_RADIUS,
+  wheelsOf,
+  fenders,
+  runningBoards,
+  seat as buildSeat,
+  steering as buildSteering,
+  dashboard as buildDashboard,
+  headlamps as buildHeadlamps,
+  rearLamps,
+  windscreen as buildWindscreen,
+  mirrors as buildMirrors,
+  roofPanel as buildRoof,
+  canopyPosts,
+  golfBag as buildGolfBag
+} from './cartKit.js';
 
-export const CART_WHEEL_RADIUS = 0.32;
+export const CART_WHEEL_RADIUS = WHEEL_RADIUS;
 
 /// Where the two headlamps sit in the cart's own space, in metres. The same
 /// spot the lamps are built at below; the environment hangs its headlight
 /// halo there.
 export const HEADLIGHT_POSITIONS = [[-0.36, 0.62, 1.5], [0.36, 0.62, 1.5]];
 
-export function createGolfCart(skin = CART_SKINS[0]) {
-  const group = new THREE.Group();
-  group.rotation.order = 'YXZ';
+/// Where the two tail lamps sit in the cart's own space, in metres: the
+/// environment hangs the brake lights' red glow there while the brake is on.
+export const TAIL_LIGHT_POSITIONS = [[-0.4, 0.72, -1.34], [0.4, 0.72, -1.34]];
+
+export function createGolfCart(skin = CART_SKINS[0], liveries = []) {
+  // A themed cart brings its own body and fittings: the name of its trade
+  // is painted on the doors, and the liveries bought in the clubhouse go
+  // over its paint as they do over any other.
+  if (isThemedBody(skin.body)) {
+    const built = createThemedCart(skin);
+    const map = liveryTexture(skin.livery, skin);
+    if (map) decorate(built.parts, map, built.anchors, ['side'], 0);
+    addClubhouseLiveries(built.parts, skin, built.anchors, liveries);
+    // The trade's own fittings are merged where they share a finish: a fire
+    // tender or a police patrol costs a handful of draw calls between them
+    // rather than one for every lamp, box and stripe it is built from.
+    mergeModel(built.parts);
+    return {
+      group: built.group,
+      wheels: built.wheels,
+      body: built.body,
+      parts: built.parts,
+      setSuspension: built.setSuspension,
+      steeringWheel: built.steeringWheel,
+      headlightMaterial: built.headlightMaterial,
+      tailLightMaterial: built.tailLightMaterial,
+      frontPivots: built.frontPivots,
+      spins: built.spins
+    };
+  }
+
+  // The cart's sprung frame: the body's parts are built in `parts` and the
+  // wheel pivots in `wheels`, which stays on the ground while the body
+  // heaves and leans on its springs.
+  const springs = createSprings();
+  const { group, wheels, parts } = springs;
 
   const paint = material(skin.paint, 0.35);
   const trim = material(skin.trim, 0.5);
@@ -30,116 +96,186 @@ export function createGolfCart(skin = CART_SKINS[0]) {
   const accent = material(skin.accent, 0.45);
   const tyre = material('#161616', 0.9);
   const hub = material('#cfd3d8', 0.25, { metalness: 0.6 });
-  const bag = material(skin.accent, 0.6);
-  const clubs = material('#c9ccd1', 0.3, { metalness: 0.6 });
   const lamp = material('#fff8d6', 0.2, { emissive: '#ffe9a0', emissiveIntensity: 0.4 });
   const glass = material('#bfe8f5', 0.15, { transparent: true, opacity: 0.45 });
   const beacon = material('#ffb703', 0.4, { emissive: '#ff9f1c', emissiveIntensity: 0.8 });
+  const white = material('#f4f5f2', 0.5);
+  const red = material('#d62828', 0.4, { emissive: '#ff2a2a', emissiveIntensity: 0.5 });
+  // The tail lamps' own red, kept apart from any other red on the body so
+  // the brake lights can burn brighter when the brake is held.
+  const tail = material('#d62828', 0.4, { emissive: '#ff2a2a', emissiveIntensity: 0.45 });
+  const electric = Boolean(skin.electric);
+  const mats = {
+    paint, trim, seat, roof, frame, accent, tyre, hub,
+    dark: trim, white, red, tail, amber: beacon, glass, lamp, electric
+  };
 
-  // Chassis, nose and bumper, shared by every body style.
-  part(group, new THREE.BoxGeometry(1.15, 0.32, 2.3), paint, [0, 0.5, 0]);
-  part(group, new THREE.BoxGeometry(1.1, 0.45, 0.6), paint, [0, 0.62, 1.2]);
-  part(group, new THREE.BoxGeometry(1.1, 0.15, 0.3), trim, [0, 0.85, 0.55]);
-  part(group, new THREE.BoxGeometry(1.2, 0.12, 0.12), trim, [0, 0.3, 1.5]);
-  for (const side of [-1, 1]) {
-    part(group, new THREE.SphereGeometry(0.09, 12, 8), lamp, [0.36 * side, 0.62, 1.5], {
-      scale: [1, 0.8, 0.5]
-    });
-  }
+  // Chassis, nose and cowl, shared by every body style. The chassis stays a
+  // clean slab so the liveries on its flanks sit flat; the nose is rounded,
+  // and the grille, lamps and bumper dress it.
+  part(parts, new THREE.BoxGeometry(1.15, 0.32, 2.3), paint, [0, 0.5, 0]);
+  part(parts, roundedBox(1.1, 0.45, 0.6, 0.06), paint, [0, 0.62, 1.2]);
+  part(parts, roundedBox(1.1, 0.15, 0.34, 0.05), trim, [0, 0.86, 0.55]);
 
-  // Behind the seat: a body panel on the two seaters, an open cargo bed on the
-  // groundskeeper's cart.
-  if (skin.body === 'utility') {
-    part(group, new THREE.BoxGeometry(1.15, 0.12, 1.1), paint, [0, 0.66, -0.95]);
-    for (const side of [-1, 1]) {
-      part(group, new THREE.BoxGeometry(0.07, 0.38, 1.1), paint, [0.54 * side, 0.84, -0.95]);
-    }
-    part(group, new THREE.BoxGeometry(1.15, 0.38, 0.07), paint, [0, 0.84, -1.47]);
-    part(group, new THREE.BoxGeometry(1.15, 0.38, 0.07), paint, [0, 0.84, -0.4]);
-    part(group, new THREE.BoxGeometry(0.5, 0.28, 0.4), trim, [-0.27, 0.86, -0.9]);
-    part(group, new THREE.CylinderGeometry(0.028, 0.028, 1.15, 8), clubs, [0.42, 1.05, -1.16], {
-      rotation: [0.18, 0, 0]
-    });
+  buildHeadlamps(parts, mats);
+  buildSeat(parts, mats);
+  const steeringWheel = buildSteering(parts, mats);
+  buildDashboard(parts, mats, { electric });
+  runningBoards(parts, mats);
+
+  // The front bumper: a rounded dark bar with a bright insert, and the
+  // overriders a two seater and a utility cart carry.
+  if (skin.body === 'racer') {
+    mergePieces(parts, trim, [
+      { geometry: roundedBox(1.24, 0.06, 0.32, 0.03), position: [0, 0.3, 1.52] }
+    ]);
   } else {
-    part(group, new THREE.BoxGeometry(1.15, 0.6, 0.9), paint, [0, 0.7, -0.85]);
+    const bumper = [
+      { geometry: roundedBox(1.18, 0.12, 0.15, 0.04), position: [0, 0.31, 1.49] }
+    ];
+    for (const side of [-1, 1]) {
+      bumper.push({
+        geometry: roundedBox(0.075, 0.24, 0.14, 0.025),
+        position: [0.38 * side, 0.34, 1.54]
+      });
+    }
+    mergePieces(parts, trim, bumper);
+    mergePieces(parts, hub, [
+      { geometry: roundedBox(0.96, 0.045, 0.04, 0.02), position: [0, 0.31, 1.565] }
+    ]);
+
+    // The grille between the lamps: the dark mouth with its bright slats
+    // and the round badge in the middle.
+    mergePieces(parts, trim, [
+      { geometry: roundedBox(0.56, 0.2, 0.05, 0.04), position: [0, 0.62, 1.5] }
+    ]);
+    const slats = [];
+    for (const y of [0.56, 0.62, 0.68]) {
+      slats.push({ geometry: roundedBox(0.46, 0.028, 0.03, 0.012), position: [0, y, 1.525] });
+    }
+    mergePieces(parts, hub, slats);
+    part(parts, new THREE.SphereGeometry(0.05, 10, 8), accent, [0, 0.62, 1.54], {
+      scale: [1, 1, 0.5]
+    });
   }
 
-  // One bench seat, with the driver on the left.
-  part(group, new THREE.BoxGeometry(1.0, 0.14, 0.62), seat, [0, 0.73, -0.2]);
-  part(group, new THREE.BoxGeometry(1.0, 0.6, 0.12), seat, [0, 1.02, -0.5]);
+  // Behind the seat: a rounded body panel on the two seaters, an open cargo
+  // bed on the groundskeeper's cart.
+  let rearZ = -1.3;
+  let rearY = 0.72;
+  let bumperZ = -1.3;
+  if (skin.body === 'utility') {
+    // The cargo bed: a rounded floor and its low rails, the tool box and a
+    // crate strapped down in the back.
+    part(parts, roundedBox(1.15, 1.1, 0.12, 0.06), paint, [0, 0.66, -0.95], {
+      rotation: [-Math.PI / 2, 0, 0]
+    });
+    for (const side of [-1, 1]) {
+      part(parts, roundedBox(0.08, 1.08, 0.36, 0.05), paint, [0.545 * side, 0.84, -0.95], {
+        rotation: [-Math.PI / 2, 0, 0]
+      });
+    }
+    for (const z of [-0.4, -1.47]) {
+      part(parts, roundedBox(1.15, 0.36, 0.08, 0.05), paint, [0, 0.84, z]);
+    }
+    part(parts, roundedBox(0.5, 0.28, 0.4, 0.05), trim, [-0.27, 0.86, -0.9]);
+    mergePieces(parts, hub, [
+      { geometry: roundedBox(0.3, 0.035, 0.06, 0.012), position: [-0.27, 1.01, -0.9] }
+    ]);
+    part(parts, roundedBox(0.36, 0.26, 0.34, 0.04), accent, [0.3, 0.85, -0.985]);
+    mergePieces(parts, trim, [
+      { geometry: roundedBox(0.06, 0.3, 0.06, 0.012), position: [-0.47, 0.82, -0.9] },
+      { geometry: roundedBox(0.06, 0.3, 0.06, 0.012), position: [-0.07, 0.82, -0.9] }
+    ]);
+    rearZ = -1.51;
+    rearY = 0.84;
+    bumperZ = -1.16;
+  } else {
+    // The rounded trunk behind the seat, with the bright strip along its
+    // top and the luggage rack over it on a two seater.
+    part(parts, roundedBox(1.15, 0.9, 0.6, 0.14), paint, [0, 0.7, -0.85], {
+      rotation: [-Math.PI / 2, 0, 0]
+    });
+    mergePieces(parts, hub, [
+      { geometry: roundedBox(0.92, 0.035, 0.04, 0.015), position: [0, 0.96, -1.3] }
+    ]);
+    if (skin.body !== 'racer') {
+      const rack = [];
+      for (const side of [-1, 1]) {
+        rack.push({ geometry: roundedBox(0.035, 0.035, 0.74, 0.012), position: [0.37 * side, 1.07, -0.86] });
+      }
+      for (const z of [-0.53, -1.19]) {
+        rack.push({ geometry: roundedBox(0.78, 0.035, 0.035, 0.012), position: [0, 1.07, z] });
+        for (const side of [-1, 1]) {
+          rack.push({ geometry: roundedBox(0.03, 0.1, 0.03, 0.012), position: [0.37 * side, 1.015, z] });
+        }
+      }
+      mergePieces(parts, hub, rack);
+      // The bright line along each flank above the doors.
+      mergePieces(parts, accent, [
+        { geometry: roundedBox(0.02, 0.025, 2.1, 0.01), position: [-0.578, 0.675, 0] },
+        { geometry: roundedBox(0.02, 0.025, 2.1, 0.01), position: [0.578, 0.675, 0] }
+      ]);
+    }
+  }
 
-  // The racing cart is open to the sky: a roll bar and a screen instead of a
-  // canopy. The others carry the canopy, whose roof is a panel to paint on.
-  let roofAnchor = null;
+  // The racing cart's own bodywork: the low skirts and side vents, the roll
+  // hoop behind the driver, the aero screen in front of the wheel and the
+  // wing over its tail.
   if (skin.body === 'racer') {
     for (const side of [-1, 1]) {
-      limb(group, [0.5 * side, 0.7, -0.62], [0.5 * side, 1.98, -0.58], 0.045, frame);
-      part(group, new THREE.BoxGeometry(0.06, 0.34, 0.1), trim, [0.44 * side, 1.28, -1.33]);
-      // A skirt low along the doors.
-      part(group, new THREE.BoxGeometry(0.06, 0.1, 1.6), accent, [0.585 * side, 0.37, 0.05]);
+      part(parts, roundedBox(0.06, 0.1, 1.6, 0.025), accent, [0.585 * side, 0.37, 0.05]);
+      part(parts, roundedBox(0.04, 0.18, 0.42, 0.02), trim, [0.588 * side, 0.56, -0.7]);
+      limb(parts, [0.5 * side, 0.7, -0.62], [0.5 * side, 1.98, -0.58], 0.045, frame);
+      limb(parts, [0.5 * side, 0.98, -1.12], [0.5 * side, 1.98, -0.58], 0.035, frame);
+      limb(parts, [0.44 * side, 1.0, -1.15], [0.44 * side, 1.42, -1.3], 0.032, trim);
     }
-    limb(group, [-0.5, 1.98, -0.58], [0.5, 1.98, -0.58], 0.045, frame);
-    part(group, new THREE.BoxGeometry(0.96, 0.44, 0.04), glass, [0, 1.08, 0.68], {
+    limb(parts, [-0.5, 1.98, -0.58], [0.5, 1.98, -0.58], 0.045, frame);
+    part(parts, roundedBox(0.96, 0.44, 0.04, 0.04), glass, [0, 1.08, 0.68], {
       rotation: [-0.2, 0, 0]
     });
-    part(group, new THREE.BoxGeometry(1.28, 0.06, 0.36), accent, [0, 1.45, -1.33]);
-    part(group, new THREE.BoxGeometry(1.3, 0.07, 0.32), accent, [0, 0.36, 1.55]);
-  } else {
+    mergePieces(parts, hub, [
+      { geometry: roundedBox(0.98, 0.04, 0.05, 0.02), position: [0, 1.3, 0.635], rotation: [-0.2, 0, 0] }
+    ]);
+    part(parts, roundedBox(1.3, 0.06, 0.38, 0.045), accent, [0, 1.45, -1.33]);
     for (const side of [-1, 1]) {
-      for (const z of [0.8, -1.0]) {
-        limb(group, [0.6 * side, 0.65, z], [0.6 * side, 2.3, z], 0.04, frame);
-      }
+      part(parts, roundedBox(0.05, 0.2, 0.44, 0.025), trim, [0.66 * side, 1.45, -1.33]);
     }
-    part(group, new THREE.BoxGeometry(1.5, 0.06, 2.3), roof, [0, 2.33, -0.1]);
-    roofAnchor = { y: 2.367, z: -0.1, width: 1.3, height: 0.5 };
-
-    if (skin.body === 'utility') {
-      part(group, new THREE.CylinderGeometry(0.07, 0.085, 0.12, 10), beacon, [0, 2.42, 0.42]);
-    }
+    mergePieces(parts, trim, [
+      { geometry: roundedBox(1.06, 0.1, 0.3, 0.035), position: [0, 0.36, -1.2] }
+    ]);
   }
 
-  // Golf bag with clubs, strapped behind the seat. The racer travels light.
+  // The motor: the racing cart travels light, the rest carry their bag and
+  // clubs strapped behind the seat.
+  if (skin.body !== 'racer') buildGolfBag(parts, mats);
+
+  // The tail: the red lamps, the plate, the rear bumper and, on a combustion
+  // cart, the exhaust.
+  rearLamps(parts, mats, { z: rearZ, y: rearY, bumperZ, electric });
+
+  // The canopy, roof and windscreen over the cab, or the racing cart's roll
+  // hoop alone. The roof is a panel a livery may be painted on.
+  let roofAnchor = null;
   if (skin.body !== 'racer') {
-    part(group, new THREE.CylinderGeometry(0.15, 0.15, 0.9, 12), bag, [0.35, 1.2, -1.0]);
-    for (const [dx, dz] of [[-0.05, 0], [0.05, 0.04], [0.02, -0.05]]) {
-      limb(group, [0.35, 1.65, -1.0], [0.35 + dx * 4, 2.1, -1.0 + dz * 4], 0.015, clubs);
+    canopyPosts(parts, mats);
+    buildRoof(parts, mats, roof);
+    roofAnchor = { y: 2.367, z: -0.1, width: 1.3, height: 0.5 };
+    buildWindscreen(parts, mats);
+    buildMirrors(parts, mats);
+    if (skin.body === 'utility') {
+      part(parts, new THREE.CylinderGeometry(0.07, 0.085, 0.12, 12), beacon, [0, 2.42, 0.42]);
     }
   }
 
-  // Steering column and wheel, in front of the driver.
-  limb(group, [-0.25, 0.85, 0.02], [-0.25, 1.22, 0.42], 0.03, frame);
-  const steeringWheel = new THREE.Group();
-  steeringWheel.position.set(-0.25, 1.22, 0.42);
-  steeringWheel.rotation.x = -0.5;
-  group.add(steeringWheel);
-  part(steeringWheel, new THREE.TorusGeometry(0.2, 0.025, 8, 24), trim);
-  part(steeringWheel, new THREE.BoxGeometry(0.36, 0.03, 0.03), trim);
-  part(steeringWheel, new THREE.CylinderGeometry(0.04, 0.04, 0.06, 10), trim, [0, 0, 0], {
-    rotation: [Math.PI / 2, 0, 0]
-  });
-
-  // Wheels: a steering pivot, then a spinning part holding the tyre and hub.
-  const addWheel = (x, z, width) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, CART_WHEEL_RADIUS, z);
-    group.add(pivot);
-    const spin = new THREE.Group();
-    pivot.add(spin);
-    part(spin, new THREE.CylinderGeometry(CART_WHEEL_RADIUS, CART_WHEEL_RADIUS, width, 20), tyre, [0, 0, 0], {
-      rotation: [0, 0, Math.PI / 2]
-    });
-    part(spin, new THREE.CylinderGeometry(0.17, 0.17, width + 0.02, 16), hub, [0, 0, 0], {
-      rotation: [0, 0, Math.PI / 2]
-    });
-    return { pivot, spin };
-  };
+  // Wheels, wheel arches and the panels a livery may go on.
   const rearWidth = skin.body === 'racer' ? 0.36 : 0.26;
-  const front = [addWheel(-0.62, 0.95, 0.26), addWheel(0.62, 0.95, 0.26)];
-  const rear = [addWheel(-0.62, -0.95, rearWidth), addWheel(0.62, -0.95, rearWidth)];
+  fenders(parts, mats, rearWidth);
+  const { front, rear } = wheelsOf(wheels, rearWidth, mats);
 
   // The panels a livery may go on, in the cart's own space: a box each the
   // artwork has to fit inside, so it never reaches past an edge of the paint.
-  addLivery(group, skin, {
+  const anchors = {
     side: {
       x: 0.581,
       y: skin.body === 'racer' ? 0.54 : 0.5,
@@ -152,25 +288,65 @@ export function createGolfCart(skin = CART_SKINS[0]) {
       : { z: -1.306, y: 0.72, width: 0.95, height: 0.42 },
     hood: { y: 0.852, z: 1.2, width: 0.7, height: 0.26 },
     roof: roofAnchor
-  });
+  };
+  addLivery(parts, skin, anchors);
+  addClubhouseLiveries(parts, skin, anchors, liveries);
+  // The body's fittings are merged where they share a finish — the paint,
+  // trim, seat, roof and fittings in one vertex-coloured mesh, the metal in
+  // another — so a cart costs a handful of draw calls for its body rather
+  // than one for every panel and bolt it is built from. The lamps, the glass
+  // and the liveries keep their own materials: the first glow after dark and
+  // the others show the artwork painted on them.
+  mergeModel(parts);
 
   return {
     group,
+    wheels,
+    body: springs.body,
+    parts,
+    setSuspension: springs.setSuspension,
     steeringWheel,
-    // The headlamp material, shared by both lamps, so the time of day can
-    // brighten them together (in src/environment.js).
+    // The headlamp and tail-lamp materials, shared by both lamps of each
+    // pair, so the time of day can brighten the headlights together and the
+    // brake light both tail lamps at once (in src/environment.js).
     headlightMaterial: lamp,
+    tailLightMaterial: tail,
     frontPivots: front.map((wheel) => wheel.pivot),
     spins: [...front, ...rear].map((wheel) => wheel.spin)
   };
 }
 
-/// Paints the livery onto the cart: one texture on both doors, the tailgate,
-/// the bonnet and the roof, each shrunk to fit its panel.
+/// Paints the liveries the clubhouse has sold over the cart's paint: each on
+/// the panels it dresses, a hair further out than the livery the cart ships
+/// in, so two of them never sit in the same plane.
+function addClubhouseLiveries(group, skin, anchors, liveries) {
+  let layer = 1;
+  for (const id of liveries) {
+    const livery = liveryById(id);
+    if (!livery) continue;
+    decorate(group, livery.draw(skin), anchors, livery.panels, LAYER_LIFT * layer++);
+  }
+}
+
+// How far a livery the clubhouse sells is held off the paint the cart ships
+// in: a few millimetres, enough that two decals never fight for the same
+// pixel and small enough that neither reads as floating off the cart.
+const LAYER_LIFT = 0.003;
+
+/// Paints the livery the cart ships in: one texture on both doors, the
+/// tailgate, the bonnet and the roof, each shrunk to fit its panel.
 function addLivery(group, skin, anchors) {
   const map = liveryTexture(skin.livery, skin);
   if (!map) return;
+  decorate(group, map, anchors, ['side', 'rear', 'hood', 'roof'], 0);
+}
 
+/// Paints one livery's artwork onto the cart's paint, on the panels it
+/// dresses: both doors ('side'), the tailgate ('rear'), the bonnet ('hood')
+/// and the roof ('roof') — the bonnet's when the cart has no roof, which is
+/// where the racer's stripes and number go. Each panel takes the whole
+/// artwork shrunk to fit inside it, held `lift` metres off the paint.
+function decorate(group, map, anchors, panels, lift) {
   const aspect = map.image.width / map.image.height;
   const decal = new THREE.MeshStandardMaterial({
     map,
@@ -189,15 +365,19 @@ function addLivery(group, skin, anchors) {
     return { width, height };
   };
 
-  // A door panel or the tailgate: it faces sideways or backwards, so it is
-  // turned to the panel and reads level.
+  // A livery's panels all show the one artwork and merge into a single
+  // mesh between them, so the doors, tailgate, bonnet and roof cost one draw
+  // call rather than one each.
+  const pieces = [];
   const upright = (panel, x, y, z, turn) => {
     const { width, height } = fit(panel);
     const holder = new THREE.Group();
     holder.position.set(x, y, z);
     holder.rotation.y = turn;
-    holder.add(new THREE.Mesh(new THREE.PlaneGeometry(width, height), decal));
-    group.add(holder);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), decal);
+    holder.add(mesh);
+    holder.updateMatrixWorld(true);
+    pieces.push({ geometry: mesh.geometry, matrix: mesh.matrixWorld.clone() });
   };
 
   // The bonnet or the roof: laid flat and spun on its own normal, half a turn,
@@ -211,13 +391,25 @@ function addLivery(group, skin, anchors) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), decal);
     mesh.rotation.z = Math.PI;
     holder.add(mesh);
-    group.add(holder);
+    holder.updateMatrixWorld(true);
+    pieces.push({ geometry: mesh.geometry, matrix: mesh.matrixWorld.clone() });
   };
 
-  for (const side of [-1, 1]) {
-    upright(anchors.side, anchors.side.x * side, anchors.side.y, anchors.side.z, (Math.PI / 2) * side);
+  if (panels.includes('side')) {
+    for (const side of [-1, 1]) {
+      upright(anchors.side, (anchors.side.x + lift) * side, anchors.side.y, anchors.side.z, (Math.PI / 2) * side);
+    }
   }
-  upright(anchors.rear, 0, anchors.rear.y, anchors.rear.z, Math.PI);
-  flat(anchors.hood, anchors.hood.y, anchors.hood.z);
-  if (anchors.roof) flat(anchors.roof, anchors.roof.y, anchors.roof.z);
+  if (panels.includes('rear')) {
+    upright(anchors.rear, 0, anchors.rear.y, anchors.rear.z - lift, Math.PI);
+  }
+  if (panels.includes('hood')) {
+    flat(anchors.hood, anchors.hood.y + lift, anchors.hood.z);
+  }
+  if (panels.includes('roof') && anchors.roof) {
+    flat(anchors.roof, anchors.roof.y + lift, anchors.roof.z);
+  } else if (panels.includes('roof') && !panels.includes('hood')) {
+    flat(anchors.hood, anchors.hood.y + lift, anchors.hood.z);
+  }
+  if (pieces.length > 0) mergePieces(group, decal, pieces);
 }

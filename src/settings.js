@@ -12,7 +12,7 @@ export const DIFFICULTY_ORDER = ['easy', 'standard', 'pro'];
 //   crashKeep     the fraction of speed kept through a crash with a tree
 //   guideArrow    whether the arrow pointing at the next gate shows
 //   rivalPace     how hard the AI rivals push: a factor on the pace they
-//                 corner and race at (in src/rivals.js)
+//                 corner and race at, 1 being the player's own speed
 export const DIFFICULTY_LEVELS = {
   easy: {
     key: 'easy',
@@ -22,7 +22,7 @@ export const DIFFICULTY_LEVELS = {
     steerResponse: 9,
     crashKeep: 0.5,
     guideArrow: true,
-    rivalPace: 0.76
+    rivalPace: 1
   },
   standard: {
     key: 'standard',
@@ -32,7 +32,7 @@ export const DIFFICULTY_LEVELS = {
     steerResponse: 12,
     crashKeep: 0.3,
     guideArrow: true,
-    rivalPace: 0.93
+    rivalPace: 1
   },
   pro: {
     key: 'pro',
@@ -42,7 +42,7 @@ export const DIFFICULTY_LEVELS = {
     steerResponse: 17,
     crashKeep: 0.15,
     guideArrow: false,
-    rivalPace: 1.14
+    rivalPace: 1
   }
 };
 

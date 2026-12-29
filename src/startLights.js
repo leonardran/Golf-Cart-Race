@@ -4,7 +4,7 @@
 // next comes on, then all three flash green for GO! as the race clock starts.
 
 import * as THREE from 'three';
-import { material, part } from './models/parts.js';
+import { material, part, mergePieces } from './models/parts.js';
 import { TRACK_HALF_WIDTH } from './course/layout.js';
 
 export const LAMP_COUNT = 3;
@@ -61,23 +61,34 @@ export function buildStartLights(root, layout) {
   group.position.set(p.x, layout.heightAt(p.x, p.z), p.z);
   group.rotation.y = Math.atan2(t.x, t.z);
 
-  for (const side of [-1, 1]) {
-    part(group, new THREE.CylinderGeometry(POST_RADIUS * 0.85, POST_RADIUS, POST_HEIGHT, 14),
-      postMat, [side * POST_X, POST_HEIGHT / 2, 0]);
-  }
-  part(group, new THREE.BoxGeometry(POST_X * 2 + 0.5, 0.36, 0.5), beamMat, [0, BEAM_Y, 0]);
+  // The gantry's pair of posts is one white and its beam and lamp hangers
+  // are one dark: each set is merged into a single mesh, so the gantry
+  // costs two draw calls between them rather than six.
+  const postGeometry = new THREE.CylinderGeometry(POST_RADIUS * 0.85, POST_RADIUS, POST_HEIGHT, 14);
+  mergePieces(group, postMat, [
+    { geometry: postGeometry, position: [-POST_X, POST_HEIGHT / 2, 0] },
+    { geometry: postGeometry, position: [POST_X, POST_HEIGHT / 2, 0] }
+  ]);
 
   const lampGeometry = new THREE.SphereGeometry(LAMP_RADIUS, 18, 12);
   const hangerLength = BEAM_Y - 0.18 - (LAMP_Y + LAMP_RADIUS);
   const hangerGeometry = new THREE.CylinderGeometry(0.05, 0.05, hangerLength, 8);
+  const frame = [{
+    geometry: new THREE.BoxGeometry(POST_X * 2 + 0.5, 0.36, 0.5),
+    position: [0, BEAM_Y, 0]
+  }];
   const lamps = [];
   for (let i = 0; i < LAMP_COUNT; i++) {
     const lampMat = material(SHELL, 0.4, { emissive: '#000000', emissiveIntensity: 0 });
     const x = (i - (LAMP_COUNT - 1) / 2) * LAMP_SPACING;
     part(group, lampGeometry, lampMat, [x, LAMP_Y, 0]);
-    part(group, hangerGeometry, beamMat, [x, LAMP_Y + LAMP_RADIUS + hangerLength / 2, 0]);
+    frame.push({
+      geometry: hangerGeometry,
+      position: [x, LAMP_Y + LAMP_RADIUS + hangerLength / 2, 0]
+    });
     lamps.push(lampMat);
   }
+  mergePieces(group, beamMat, frame);
 
   const posts = [-1, 1].map((side) => ({
     x: p.x + n.x * side * POST_X,

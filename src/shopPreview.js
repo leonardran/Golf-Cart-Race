@@ -48,12 +48,20 @@ export class ShopPreview {
     this.update(0);
   }
 
-  /// Turns every preview a step on, renders it and copies it into its card.
-  /// The copy is made straight after the render, while the drawing still
-  /// holds the picture, and before the next tile is drawn over it.
+  /// Turns every preview on screen a step on, renders it and copies it into
+  /// its card. The copy is made straight after the render, while the drawing
+  /// still holds the picture, and before the next tile is drawn over it. A
+  /// tile scrolled out of sight waits for its turn, so a shelf of detailed
+  /// carts only draws the few cards in view on a phone.
   update(dt) {
+    const pageWidth = window.innerWidth;
+    const pageHeight = window.innerHeight;
     for (const tile of this.tiles) {
       if (!tile.target.isConnected) continue;
+      const rect = tile.target.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > pageHeight || rect.right < 0 || rect.left > pageWidth) {
+        continue;
+      }
       tile.angle += dt * tile.spin;
       tile.model.rotation.y = tile.angle;
       this.renderer.setViewport(0, 0, WIDTH, HEIGHT);

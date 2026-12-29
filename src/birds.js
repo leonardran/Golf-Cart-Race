@@ -89,6 +89,9 @@ export function createBirds(root, trees = []) {
 
   return {
     group,
+    // The trees the birds roost in, for the wildlife guide to read when the
+    // cart drives close by one.
+    trees,
 
     /// The horn: the birds of the nearest trees lift out of their crowns.
     /// `cart` is the player's { x, z, heading, speed }. Only trees within

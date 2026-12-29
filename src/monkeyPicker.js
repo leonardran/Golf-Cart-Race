@@ -3,15 +3,23 @@
 // screen made for it rather than in a strip under the cart's. A driver the
 // clubhouse still keeps locked (see src/shop.js) is left out until the item
 // that unlocks them is bought.
+//
+// A mouse passing over a card shows its driver at the wheel of the cart on the
+// pad at once, before anything is clicked (`onPreview`), and the driver picked
+// comes back when the mouse leaves the cards (`onPreviewEnd`). A touch screen
+// has no hover, so there a tap alone chooses.
 
 import { MONKEYS } from './models/monkeys.js';
 import { isUnlocked } from './shop.js';
 import { ChoiceScreen } from './choiceScreen.js';
 
 export class MonkeyPicker {
-  constructor({ onPick, onNext, onBack }) {
+  constructor({ onPick, onNext, onBack, onPreview, onPreviewEnd }) {
     this.onPick = onPick;
     this.onNext = onNext;
+    this.onBack = onBack;
+    this.onPreview = onPreview;
+    this.onPreviewEnd = onPreviewEnd;
     this.cards = new Map();
     this.current = null;
     this.shown = '';
@@ -71,6 +79,15 @@ export class MonkeyPicker {
     kind.textContent = 'Driver';
 
     button.append(face, name, kind);
+    // A mouse over the card puts its driver at the wheel of the cart on the
+    // pad straight away, before it is clicked; leaving the card puts the
+    // driver picked back in the seat.
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') this.onPreview?.(monkey.id);
+    });
+    button.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') this.onPreviewEnd?.();
+    });
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       this.pick(monkey.id);

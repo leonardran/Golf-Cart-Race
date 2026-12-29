@@ -37,22 +37,27 @@ const SAND_BOG = 0.55;
 /// the clubhouse's walls as segments between their corners.
 export function createColliders(built) {
   const circles = [];
-  for (const tree of built.trees ?? []) {
-    circles.push({ x: tree.x, z: tree.z, r: TREE_TRUNK * tree.s });
+  const trees = built.trees ?? [];
+  for (let i = 0; i < trees.length; i++) {
+    const tree = trees[i];
+    circles.push({ x: tree.x, z: tree.z, r: TREE_TRUNK * tree.s, kind: 'tree', tree: i });
   }
   for (const shrub of built.bushes ?? []) {
-    circles.push({ x: shrub.x, z: shrub.z, r: SHRUB * shrub.s });
+    circles.push({ x: shrub.x, z: shrub.z, r: SHRUB * shrub.s, kind: 'shrub' });
   }
   for (const rock of built.rocks ?? []) {
-    circles.push({ x: rock.x, z: rock.z, r: rock.radius });
+    circles.push({ x: rock.x, z: rock.z, r: rock.radius, kind: 'rock' });
+  }
+  for (const butte of built.buttes ?? []) {
+    circles.push({ x: butte.x, z: butte.z, r: butte.radius, kind: 'rock' });
   }
   for (const post of built.posts ?? []) {
-    circles.push({ x: post.x, z: post.z, r: post.r });
+    circles.push({ x: post.x, z: post.z, r: post.r, kind: 'post' });
   }
 
   const walls = [
-    ...(built.fenceSegments ?? []).map((rail) => ({ ...rail, reach: FENCE_RAIL })),
-    ...(built.houseWalls ?? []).map((wall) => ({ ...wall, reach: WALL }))
+    ...(built.fenceSegments ?? []).map((rail) => ({ ...rail, reach: FENCE_RAIL, kind: 'fence' })),
+    ...(built.houseWalls ?? []).map((wall) => ({ ...wall, reach: WALL, kind: 'house' }))
   ];
   return { circles, walls };
 }
@@ -81,14 +86,35 @@ export function bogAt(layout, x, z) {
 /// Pushes the cart out of anything it has driven into, sliding its velocity
 /// along the surface rather than through it, and moves s and vel. Returns the
 /// hardest speed it lost driving into an obstacle, in m/s — the scene reads a
-/// knock above CRASH_MIN_SPEED as a crash.
-export function resolveCollisions(s, vel, colliders, radius = CART_RADIUS) {
+/// knock above CRASH_MIN_SPEED as a crash. Given `hit`, it also names the
+/// obstacle of that hardest knock there (`hit.kind`: 'tree', 'shrub', 'rock',
+/// 'post', 'fence' or 'house'), or null when nothing was touched. Given
+/// `hit`, it also names the tree of that knock there (`hit.tree`), or -1.
+export function resolveCollisions(s, vel, colliders, radius = CART_RADIUS, hit = null) {
   let knock = 0;
+  if (hit) {
+    hit.kind = null;
+    hit.tree = -1;
+  }
   for (const circle of colliders.circles) {
-    knock = Math.max(knock, pushCircle(s, vel, circle.x, circle.z, circle.r + radius));
+    const lost = pushCircle(s, vel, circle.x, circle.z, circle.r + radius);
+    if (lost > knock) {
+      knock = lost;
+      if (hit) {
+        hit.kind = circle.kind ?? null;
+        hit.tree = circle.tree ?? -1;
+      }
+    }
   }
   for (const wall of colliders.walls) {
-    knock = Math.max(knock, pushSegment(s, vel, wall, radius + wall.reach));
+    const lost = pushSegment(s, vel, wall, radius + wall.reach);
+    if (lost > knock) {
+      knock = lost;
+      if (hit) {
+        hit.kind = wall.kind ?? null;
+        hit.tree = -1;
+      }
+    }
   }
   return knock;
 }

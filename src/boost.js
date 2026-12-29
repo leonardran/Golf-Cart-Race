@@ -6,7 +6,7 @@
 // Heights come from the layout, so both sit on the ground the cart drives on.
 
 import * as THREE from 'three';
-import { material, part } from './models/parts.js';
+import { material, part, mergePieces } from './models/parts.js';
 
 // Which points of the path the pads and the batteries sit near. Batteries take
 // a second number: metres to one side of the path, negative along the left as
@@ -52,13 +52,26 @@ export function createBoostPads(layout) {
     part(pad, new THREE.TorusGeometry(2.3, 0.09, 12, 48), edge, [0, 0.06, 0], {
       rotation: [-Math.PI / 2, 0, 0]
     });
-    // Two bars in a chevron pointing down the path.
-    for (const side of [-1, 1]) {
-      part(pad, new THREE.BoxGeometry(0.36, 0.05, 1.3), chevron, [side * 0.78, 0.14, 0.35], {
-        rotation: [0, side * 0.5, 0]
-      });
-    }
-    part(pad, new THREE.BoxGeometry(0.36, 0.05, 0.7), chevron, [0, 0.14, -0.15]);
+    // Two bars in a chevron pointing down the path — the way the cart
+    // travels — with the stem's tip poking out through them, so the pad's
+    // arrow points the way the racing line runs rather than back against
+    // it. The pad is turned to the path's tangent, so the arrow is laid
+    // pointing forward along the cart's own +z.
+    // The three bars are one white and merge into a single mesh, so the pad's
+    // arrow costs one draw call rather than one for each of them.
+    mergePieces(pad, chevron, [
+      {
+        geometry: new THREE.BoxGeometry(0.36, 0.05, 1.3),
+        position: [-0.78, 0.14, -0.1],
+        rotation: [0, Math.PI + 0.5, 0]
+      },
+      {
+        geometry: new THREE.BoxGeometry(0.36, 0.05, 1.3),
+        position: [0.78, 0.14, -0.1],
+        rotation: [0, Math.PI - 0.5, 0]
+      },
+      { geometry: new THREE.BoxGeometry(0.36, 0.05, 0.7), position: [0, 0.14, 0.4] }
+    ]);
 
     // The light a fired pad flings out: a ring that grows across the path
     // and fades as it goes, so the burst is seen as well as felt.
