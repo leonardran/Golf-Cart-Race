@@ -27,6 +27,7 @@ import { courseList, loadCourseIndex, saveCourseIndex, cupCourseIndex } from '..
 import { formatTime, loadRecords } from '../records.js';
 import { loadGhostOn, saveGhostOn } from '../ghost.js';
 import { loadDriftAlways, saveDriftAlways } from '../driftMode.js';
+import { loadLaneAssist, saveLaneAssist } from '../laneAssist.js';
 import { loadTiltOn, setTiltOn, isTiltAvailable } from '../tilt.js';
 import { loadCup, setCupMode, resetCup, cupCourse, CUP_RACES, loadLaps, setCupLaps } from '../cup.js';
 import { addMuteButton, toggleMuted } from '../sound.js';
@@ -79,9 +80,12 @@ export class StartScene extends Scene {
     this.monkeyId = loadMonkeyId();
     this.level = getDifficulty().key;
     this.ghostOn = loadGhostOn();
-    // Always drift, turned on or off on the ghost & tilt screen: on, the cart
-    // slides on every turn at speed; off, the drift is held on F.
+    // Always drift, turned on or off on the ghost, tilt & assists screen: on,
+    // the cart slides on every turn at speed; off, the drift is held on F.
     this.driftAlways = loadDriftAlways();
+    // Lane assist, turned on or off on the same screen: on, the cart steers
+    // itself back into the lane when it strays; off it is the driver's own.
+    this.laneAssist = loadLaneAssist();
     // Tilt steering, off unless it was turned on here on a phone that can
     // tilt: the cart is steered by leaning the phone.
     this.tiltOn = loadTiltOn();
@@ -414,7 +418,7 @@ export class StartScene extends Scene {
       { screen: this.driverScreen, show: () => this.driverScreen.show(this.monkeyId) },
       { screen: this.courseScreen, show: () => this.courseScreen.show(this.courseIndex) },
       { screen: this.levelScreen, show: () => this.levelScreen.show(this.level) },
-      { screen: this.ghostScreen, show: () => this.ghostScreen.show(this.ghostOn, this.tiltOn, this.driftAlways) },
+      { screen: this.ghostScreen, show: () => this.ghostScreen.show(this.ghostOn, this.tiltOn, this.driftAlways, this.laneAssist) },
       { screen: this.seriesScreen, show: () => this.seriesScreen.show(this.series) }
     ];
   }
@@ -544,6 +548,7 @@ export class StartScene extends Scene {
       onPick: (on) => this.chooseGhost(on),
       onTilt: (on) => this.chooseTilt(on),
       onDrift: (on) => this.chooseDrift(on),
+      onLane: (on) => this.chooseLane(on),
       onNext: next,
       onBack: back
     });
@@ -748,7 +753,7 @@ export class StartScene extends Scene {
     if (next === this.ghostOn) return;
     this.ghostOn = next;
     saveGhostOn(next);
-    this.ghostScreen.select(next, this.tiltOn, this.driftAlways);
+    this.ghostScreen.select(next, this.tiltOn, this.driftAlways, this.laneAssist);
     haptic('tick');
   }
 
@@ -760,7 +765,19 @@ export class StartScene extends Scene {
     if (next === this.driftAlways) return;
     this.driftAlways = next;
     saveDriftAlways(next);
-    this.ghostScreen.select(this.ghostOn, this.tiltOn, next);
+    this.ghostScreen.select(this.ghostOn, this.tiltOn, next, this.laneAssist);
+    haptic('tick');
+  }
+
+  /// Turns the lane assist on or off: on, the cart steers itself back into the
+  /// lane when it strays; off, the wheel is the driver's own. Remembered at
+  /// once, so the next race runs on it.
+  chooseLane(on) {
+    const next = Boolean(on);
+    if (next === this.laneAssist) return;
+    this.laneAssist = next;
+    saveLaneAssist(next);
+    this.ghostScreen.select(this.ghostOn, this.tiltOn, this.driftAlways, next);
     haptic('tick');
   }
 
@@ -774,18 +791,18 @@ export class StartScene extends Scene {
     if (!next) {
       this.tiltOn = false;
       await setTiltOn(false);
-      this.ghostScreen.select(this.ghostOn, false, this.driftAlways);
+      this.ghostScreen.select(this.ghostOn, false, this.driftAlways, this.laneAssist);
       haptic('tick');
       return true;
     }
     if (!isTiltAvailable()) {
       this.tiltOn = false;
-      this.ghostScreen.select(this.ghostOn, false, this.driftAlways);
+      this.ghostScreen.select(this.ghostOn, false, this.driftAlways, this.laneAssist);
       return false;
     }
     const ok = await setTiltOn(true);
     this.tiltOn = ok;
-    this.ghostScreen.select(this.ghostOn, ok, this.driftAlways);
+    this.ghostScreen.select(this.ghostOn, ok, this.driftAlways, this.laneAssist);
     if (ok) haptic('tick');
     return ok;
   }

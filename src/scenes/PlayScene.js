@@ -17,6 +17,7 @@ import { createWildlife } from '../wildlife.js';
 import { createAnimals } from '../animals.js';
 import { createGoldenBalls } from '../goldenBalls.js';
 import { loadDriftAlways, saveDriftAlways } from '../driftMode.js';
+import { loadLaneAssist, saveLaneAssist } from '../laneAssist.js';
 import { createWind } from '../wind.js';
 import { DriftDust } from '../driftDust.js';
 import { TreeLeaves } from '../leaves.js';
@@ -24,7 +25,7 @@ import { Slipstream } from '../slipstream.js';
 import { WaterSplash } from '../splash.js';
 import { createPuddles } from '../puddles.js';
 import { SkidMarks } from '../skidMarks.js';
-import { createLayout, smoothstep, courseName, loadCourseIndex, cupCourseIndex } from '../course/layout.js';
+import { createLayout, smoothstep, courseName, loadCourseIndex, cupCourseIndex, TRACK_HALF_WIDTH } from '../course/layout.js';
 import { buildCourse } from '../course/course.js';
 import { buildCheckpoints, updateCheckpointGlow, CHECKPOINT_COUNT, GATE_HALF_WIDTH } from '../course/checkpoints.js';
 import { createRamps } from '../course/ramps.js';
@@ -221,6 +222,19 @@ const WET_GRIP = 0.15; // the grip the rain costs, which a full wetness is read 
 const SLIP_GRIP = 10; // 1/s the slip a turn leaves is held back at on a dry track
 const WET_SLIP_GRIP = 0.45; // the share of that hold the rain's wet grass takes away
 const WET_SLIP_GAIN = 0.2; // more of its speed a drift slips sideways in the rain
+// Lane assist (see src/laneAssist.js): the hand on the wheel that keeps the
+// cart in the lane along the path. How far off the middle of the lane the cart
+// strays before the help starts, and how far out it is at full strength, as
+// shares of the lane's half width; how far ahead along the path it aims and
+// how far its nose may point off the path's way before the help starts, in
+// metres and radians.
+const LANE_EDGE_START = 0.45; // share of the lane's half width the help starts at
+const LANE_EDGE_FULL = 0.9; // share of it where the help is at its full strength
+const LANE_LOOKAHEAD_BASE = 5; // m ahead along the path at a standstill
+const LANE_LOOKAHEAD_SPEED = 0.45; // more m ahead for every m/s it rolls
+const LANE_ALIGN_START = 0.14; // rad the nose may point off the path for free
+const LANE_ALIGN_FULL = 0.55; // rad where pointing off the path is full help
+const LANE_ASSIST = 0.85; // the most of the wheel the assist lends in all
 // The skid marks: the rear wheels lay a dark stretch of track behind them
 // while the cart slides in a drift or brakes hard, on the grass and the cart
 // path alike. The marks are only drawn, so nothing in the physics sees them.
@@ -436,6 +450,15 @@ export class PlayScene extends Scene {
       ? 0
       : this.cup ? cupCourseIndex(this.cupRace) : loadCourseIndex();
     this.layout = createLayout(this.courseIndex);
+    // How far one sample of the path's loop covers, in metres, so the lane
+    // assist can look a distance ahead along the path (see applyLaneAssist).
+    let pathLength = 0;
+    for (let i = 0; i < this.layout.count; i++) {
+      const a = this.layout.points[i];
+      const b = this.layout.points[(i + 1) % this.layout.count];
+      pathLength += Math.hypot(b.x - a.x, b.z - a.z);
+    }
+    this.pathSampleMetres = pathLength / this.layout.count;
     // The club's big numbers for this course, read once here: how far each
     // of them has been pushed on it is written down on the device when a run
     // beats one (see trackBigNumbers).
@@ -758,6 +781,10 @@ export class PlayScene extends Scene {
     this.driftAlways = loadDriftAlways();
     this.driftKey = false;
     this.driftButton = false;
+    // Whether the lane assist is on: it steers the cart back into the lane
+    // when it strays (see src/laneAssist.js). L turns it on and off in the
+    // race, and the start screen's switch sets it before one.
+    this.laneAssist = loadLaneAssist();
     this.bodyRoll = 0;
     this.bodyRollVel = 0;
     this.bodyPitch = 0;
@@ -995,7 +1022,7 @@ export class PlayScene extends Scene {
     this.hintText = addText(
       hasTouchScreen()
         ? 'Steer with the stick · hold gas to go and brake to stop'
-        : 'Arrow keys or WASD to drive · S to brake · Shift to boost · Space for a wheelie · G for drift mode · H for the horn · E to use a power-up · M for the map · V for the camera · P to pause · R to restart · K to mute · B for the controls',
+        : 'Arrow keys or WASD to drive · S to brake · Shift to boost · Space for a wheelie · G for drift mode · L for lane assist · H for the horn · E to use a power-up · M for the map · V for the camera · P to pause · R to restart · K to mute · B for the controls',
       {
         top: 'calc(env(safe-area-inset-top) + 214px)',
         left: '16px',
@@ -1342,6 +1369,11 @@ export class PlayScene extends Scene {
         // Turns always drift on and off, in the race as it runs.
         if (!event.repeat && !this.paused) this.toggleDriftMode();
       }
+      if (event.code === 'KeyL') {
+        event.preventDefault();
+        // Turns the lane assist on and off, in the race as it runs.
+        if (!event.repeat && !this.paused) this.toggleLaneAssist();
+      }
       if (event.code === 'KeyK') {
         event.preventDefault();
         // One turn per press, over the pause card as well as the race: the
@@ -1566,9 +1598,10 @@ export class PlayScene extends Scene {
     // or the button — and go out as it is let go.
     this.env.setBrakeLit(input.brake > 0.2);
 
-    // The level's hand on the wheel. Easy steers a little for the driver when
-    // the wheel is left alone, and every level takes its lock at its own pace:
-    // softer and slower on Easy, straight to the driver's hands on Pro.
+    // The hand on the wheel: the lane assist when it is turned on, and Easy's
+    // steering assist when it is not, while every level takes its lock at its
+    // own pace — softer and slower on Easy, straight to the driver's hands on
+    // Pro.
     this.applyAssist(input, s);
     this.steer += (input.steer - this.steer) * (1 - Math.exp(-dt * this.difficulty.steerResponse));
 
@@ -2468,11 +2501,18 @@ export class PlayScene extends Scene {
     this.placeCart();
   }
 
-  /// Easy's steering assist: with the wheel left alone the cart steers itself
+  /// The hand on the wheel: with the lane assist turned on it is the lane
+  /// assist that lends it, whatever the level (see applyLaneAssist). Off, it is
+  /// Easy's steering assist — with the wheel left alone the cart steers itself
   /// towards the next gate, so a missed turn there is forgiving. A hand on the
   /// wheel always wins — assist only fills in the part of the turn the driver
-  /// leaves, and never on Standard or Pro, where its setting is zero.
+  /// leaves, and never on Standard or Pro without the lane assist, where its
+  /// setting is zero.
   applyAssist(input, s) {
+    if (this.laneAssist) {
+      this.applyLaneAssist(input, s);
+      return;
+    }
     const assist = this.difficulty.steerAssist;
     if (assist <= 0 || this.passed >= CHECKPOINT_COUNT) return;
     // Assisting a cart rolling backwards would turn its nose away from the
@@ -2486,6 +2526,48 @@ export class PlayScene extends Scene {
     const wanted = clamp(-delta * 1.8, -0.85, 0.85);
     const room = 1 - Math.abs(input.steer);
     input.steer = clamp(input.steer + wanted * assist * room, -1, 1);
+  }
+
+  /// The lane assist: steers back towards the middle of the path ahead when
+  /// the cart strays towards the lane's edge or its nose points off the way
+  /// the path runs, keeping it in the lane rather than out in the rough. The
+  /// driver's own steering always wins — it only fills in the room the wheel
+  /// leaves — and it stays off in the air, where steering is a trick, and
+  /// across the dirt shortcut, which leaves the lane on purpose.
+  applyLaneAssist(input, s) {
+    const room = 1 - Math.abs(input.steer);
+    if (room <= 0.01) return;
+    if (this.airborne) return;
+    if (s.speed < 1) return;
+    if (this.passed >= CHECKPOINT_COUNT) return;
+    if (this.shortcut && this.shortcut.contains(s.x, s.z)) return;
+    const layout = this.layout;
+    const near = layout.nearest(s.x, s.z);
+    const p = layout.points[near.index];
+    const n = layout.normals[near.index];
+    // How far across the lane the cart is: 0 on the centre line, 1 at its edge.
+    const across = ((s.x - p.x) * n.x + (s.z - p.z) * n.z) / TRACK_HALF_WIDTH;
+    // The point on the path ahead to aim at, further along the faster it
+    // rolls: the bend between here and there is already read into where it is.
+    const count = layout.count;
+    const ahead = ((near.index + (LANE_LOOKAHEAD_BASE + s.speed * LANE_LOOKAHEAD_SPEED) / this.pathSampleMetres) % count + count) % count;
+    const i = Math.floor(ahead) % count;
+    const j = (i + 1) % count;
+    const f = ahead - Math.floor(ahead);
+    const a = layout.points[i];
+    const b = layout.points[j];
+    const targetX = a.x + (b.x - a.x) * f;
+    const targetZ = a.z + (b.z - a.z) * f;
+    const delta = angleDelta(Math.atan2(targetX - s.x, targetZ - s.z), s.heading);
+    const wanted = clamp(-delta * 1.8, -0.85, 0.85);
+    // How much of a hand to lend: none in the middle of the lane with the nose
+    // down its way, all of it at the lane's edge or pointing away from it.
+    const lend = Math.max(
+      smoothstep(LANE_EDGE_START, LANE_EDGE_FULL, Math.abs(across)),
+      smoothstep(LANE_ALIGN_START, LANE_ALIGN_FULL, Math.abs(delta))
+    );
+    if (lend <= 0) return;
+    input.steer = clamp(input.steer + wanted * LANE_ASSIST * lend * room, -1, 1);
   }
 
   /// The cart's horn: a cheery two-tone toot with a little flare of the
@@ -3532,6 +3614,21 @@ export class PlayScene extends Scene {
   syncDriftButton() {
     if (!this.driftButtonEl) return;
     this.driftButtonEl.style.display = this.driftAlways ? 'none' : 'block';
+  }
+
+  /// Turns the lane assist on or off in the race: on, the cart steers itself
+  /// back into the lane when it strays; off, the wheel is the driver's own,
+  /// with only Easy's assist at Easy. The choice is kept on the device, and a
+  /// short line over the course says which way it went. L does the same from
+  /// the keyboard.
+  toggleLaneAssist() {
+    this.laneAssist = !this.laneAssist;
+    saveLaneAssist(this.laneAssist);
+    this.itemBanner.textContent = this.laneAssist ? 'Lane assist: on' : 'Lane assist: off';
+    this.itemBanner.style.color = '#ffffff';
+    this.itemBanner.style.display = 'block';
+    this.itemBannerTimer = 1.6;
+    haptic('tick');
   }
 
   /// Steps to the next camera view — the standard chase, the close view behind

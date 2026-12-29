@@ -72,7 +72,9 @@ There is no build step and no install: it is plain HTML, CSS and ES modules with
 | Accelerate / reverse | `W` `S` or `↑` `↓` | Joystick up / down |
 | Steer | `A` `D` or `←` `→` | Joystick left / right |
 | Brake | `S` or `↓` | Brake button |
-| Drift | Steer at speed (automatic) | Steer at speed (automatic) |
+| Drift | Steer at speed; `F` (hold) when drift is on hold | Steer at speed; Drift button when on hold |
+| Drift mode (always / on hold) | `G` | Ghost, tilt & assists screen |
+| Lane assist | `L` | Ghost, tilt & assists screen |
 | Boost | `Shift` (hold) | Boost button |
 | Wheelie | `Space` | Floor the throttle from a standstill |
 | Air trick | Steer in the air over a ramp | Joystick over a ramp |
