@@ -1,6 +1,6 @@
 // Driving input from the keyboard and, on a touch screen, a virtual stick. Both
-// feed the same intentions: steer (-1 left to 1 right), gas and brake (0 to 1)
-// and the wheelie (whether held). A phone with Tilt turned on steers by
+// feed the same intentions: steer (-1 left to 1 right), gas and brake (0 to 1),
+// the drift and the wheelie (whether held). A phone with Tilt turned on steers by
 // leaning it left or right as well, on top of the stick and the keys.
 
 import { tiltSteer } from './tilt.js';
@@ -8,10 +8,10 @@ import { tiltSteer } from './tilt.js';
 export const hasTouchScreen = () => window.matchMedia('(any-pointer: coarse)').matches;
 
 // Every key the cart reads while driving. Space and the arrows would otherwise
-// scroll the page.
+// scroll the page, and F would open the browser's find.
 const DRIVE_KEYS = new Set([
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight'
+  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyF'
 ]);
 
 export class DriveInput {
@@ -53,6 +53,9 @@ export class DriveInput {
     // Up on the stick is gas, down is brake, the same as W and S.
     out.gas = Math.max(keyGas, stick ? Math.max(0, -stick.y) : 0);
     out.brake = Math.max(keyBrake, stick ? Math.max(0, stick.y) : 0);
+    // The drift, held on F: only the drift set to hold reads it (see
+    // src/driftMode.js); with always drift on the cart slides on every turn.
+    out.drift = this.has('KeyF');
     out.wheelie = this.has('Space');
     return out;
   }

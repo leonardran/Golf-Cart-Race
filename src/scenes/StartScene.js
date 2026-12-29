@@ -26,6 +26,7 @@ import { hasTouchScreen } from '../controls.js';
 import { courseList, loadCourseIndex, saveCourseIndex, cupCourseIndex } from '../course/layout.js';
 import { formatTime, loadRecords } from '../records.js';
 import { loadGhostOn, saveGhostOn } from '../ghost.js';
+import { loadDriftAlways, saveDriftAlways } from '../driftMode.js';
 import { loadTiltOn, setTiltOn, isTiltAvailable } from '../tilt.js';
 import { loadCup, setCupMode, resetCup, cupCourse, CUP_RACES, loadLaps, setCupLaps } from '../cup.js';
 import { addMuteButton, toggleMuted } from '../sound.js';
@@ -78,6 +79,9 @@ export class StartScene extends Scene {
     this.monkeyId = loadMonkeyId();
     this.level = getDifficulty().key;
     this.ghostOn = loadGhostOn();
+    // Always drift, turned on or off on the ghost & tilt screen: on, the cart
+    // slides on every turn at speed; off, the drift is held on F.
+    this.driftAlways = loadDriftAlways();
     // Tilt steering, off unless it was turned on here on a phone that can
     // tilt: the cart is steered by leaning the phone.
     this.tiltOn = loadTiltOn();
@@ -410,7 +414,7 @@ export class StartScene extends Scene {
       { screen: this.driverScreen, show: () => this.driverScreen.show(this.monkeyId) },
       { screen: this.courseScreen, show: () => this.courseScreen.show(this.courseIndex) },
       { screen: this.levelScreen, show: () => this.levelScreen.show(this.level) },
-      { screen: this.ghostScreen, show: () => this.ghostScreen.show(this.ghostOn, this.tiltOn) },
+      { screen: this.ghostScreen, show: () => this.ghostScreen.show(this.ghostOn, this.tiltOn, this.driftAlways) },
       { screen: this.seriesScreen, show: () => this.seriesScreen.show(this.series) }
     ];
   }
@@ -539,6 +543,7 @@ export class StartScene extends Scene {
     this.ghostScreen = new GhostPicker({
       onPick: (on) => this.chooseGhost(on),
       onTilt: (on) => this.chooseTilt(on),
+      onDrift: (on) => this.chooseDrift(on),
       onNext: next,
       onBack: back
     });
@@ -743,7 +748,19 @@ export class StartScene extends Scene {
     if (next === this.ghostOn) return;
     this.ghostOn = next;
     saveGhostOn(next);
-    this.ghostScreen.select(next, this.tiltOn);
+    this.ghostScreen.select(next, this.tiltOn, this.driftAlways);
+    haptic('tick');
+  }
+
+  /// Turns always drift on or off: on, the cart slides on every turn at
+  /// speed; off, the drift is held on F or the Drift button. Remembered at
+  /// once, so the next race runs on it.
+  chooseDrift(on) {
+    const next = Boolean(on);
+    if (next === this.driftAlways) return;
+    this.driftAlways = next;
+    saveDriftAlways(next);
+    this.ghostScreen.select(this.ghostOn, this.tiltOn, next);
     haptic('tick');
   }
 
@@ -757,18 +774,18 @@ export class StartScene extends Scene {
     if (!next) {
       this.tiltOn = false;
       await setTiltOn(false);
-      this.ghostScreen.select(this.ghostOn, false);
+      this.ghostScreen.select(this.ghostOn, false, this.driftAlways);
       haptic('tick');
       return true;
     }
     if (!isTiltAvailable()) {
       this.tiltOn = false;
-      this.ghostScreen.select(this.ghostOn, false);
+      this.ghostScreen.select(this.ghostOn, false, this.driftAlways);
       return false;
     }
     const ok = await setTiltOn(true);
     this.tiltOn = ok;
-    this.ghostScreen.select(this.ghostOn, ok);
+    this.ghostScreen.select(this.ghostOn, ok, this.driftAlways);
     if (ok) haptic('tick');
     return ok;
   }

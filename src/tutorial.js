@@ -7,6 +7,7 @@
 
 import { iconDataURI } from './icons.js';
 import { hasTouchScreen } from './controls.js';
+import { loadDriftAlways } from './driftMode.js';
 
 const STORAGE_KEY = 'golf-cart-race/tutorial-v1';
 
@@ -44,9 +45,13 @@ export function tutorialLessons(touch) {
     },
     {
       title: 'Drift a corner',
-      text: touch
-        ? 'Steer the stick hard at speed and the cart drifts round the corner.'
-        : 'Steer hard at speed and the cart drifts round the corner.'
+      text: loadDriftAlways()
+        ? (touch
+          ? 'Steer the stick hard at speed and the cart drifts round the corner.'
+          : 'Steer hard at speed and the cart drifts round the corner.')
+        : (touch
+          ? 'Hold the Drift button while you steer at speed to slide round a corner.'
+          : 'Hold F while you steer at speed to slide round a corner.')
     },
     {
       title: 'Boost',

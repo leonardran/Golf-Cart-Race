@@ -1,12 +1,14 @@
-// The ghost and tilt screen: the ghost of the course's best run turned on or
-// off, and the phone's Tilt steering turned on or off, on a card of each —
-// the Tilt switch sits beside the Ghost switch. It is one of the setup's
-// choices, asked before the series the race is run in: a ghost turned on is
-// chased round the course and one turned off is not (a time attack always
-// races the ghost and a free drive keeps none, whatever is picked here, see
+// The ghost, tilt and drift screen: the ghost of the course's best run turned
+// on or off, the phone's Tilt steering turned on or off and the drift turned
+// to always-on or held — on a card of each. It is one of the setup's choices,
+// asked before the series the race is run in: a ghost turned on is chased
+// round the course and one turned off is not (a time attack always races the
+// ghost and a free drive keeps none, whatever is picked here, see
 // src/scenes/PlayScene.js); tilt turned on steers the cart by leaning the
 // phone, and off — the default — steers with the stick and the keys (see
-// src/tilt.js).
+// src/tilt.js); the drift set to always slides the cart on every turn at
+// speed, and on hold only while F or the Drift button is held (see
+// src/driftMode.js).
 //
 // A device without a motion sensor keeps tilt off: its Tilt on card is
 // dimmed and unpressable, and the arrow keys step past it. Turning tilt on
@@ -16,30 +18,36 @@
 
 import { ChoiceScreen } from './choiceScreen.js';
 import { isTiltAvailable, loadTiltOn } from './tilt.js';
+import { loadDriftAlways } from './driftMode.js';
 import { hasTouchScreen } from './controls.js';
 
 // The switches in the order the arrow keys step through them: the ghost on
-// and off, then tilt on and off.
+// and off, tilt on and off, then the drift always and on hold.
 const OPTIONS = [
-  { tilt: false, on: true },
-  { tilt: false, on: false },
-  { tilt: true, on: true },
-  { tilt: true, on: false }
+  { kind: 'ghost', on: true },
+  { kind: 'ghost', on: false },
+  { kind: 'tilt', on: true },
+  { kind: 'tilt', on: false },
+  { kind: 'drift', on: true },
+  { kind: 'drift', on: false }
 ];
 
 export class GhostPicker {
-  constructor({ onPick, onNext, onBack, onTilt }) {
+  constructor({ onPick, onNext, onBack, onTilt, onDrift }) {
     this.onPick = onPick;
     this.onNext = onNext;
     this.onTilt = onTilt;
+    this.onDrift = onDrift;
     this.current = true;
     this.tilt = loadTiltOn();
+    this.driftAlways = loadDriftAlways();
     this.focused = 0;
     this.cards = new Map();
     this.tiltCards = new Map();
+    this.driftCards = new Map();
 
     this.screen = new ChoiceScreen({
-      title: 'Ghost & tilt',
+      title: 'Ghost, tilt & drift',
       hint: 'Tap a switch to turn it on or off',
       onBack
     });
@@ -52,6 +60,10 @@ export class GhostPicker {
     this.tiltCard(false, 'Tilt off', hasTouchScreen()
       ? 'Steer with the stick and the keys'
       : 'Steer with the keys');
+    this.driftCard(true, 'Drift always', 'The cart drifts on every turn at speed');
+    this.driftCard(false, 'Drift on hold', hasTouchScreen()
+      ? 'Hold the Drift button to slide round a corner'
+      : 'Hold F to slide round a corner');
   }
 
   ghostCard(on, name, detail) {
@@ -121,6 +133,38 @@ export class GhostPicker {
     this.tiltCards.set(on, button);
   }
 
+  driftCard(on, name, detail) {
+    const button = document.createElement('button');
+    button.className = 'choice-card';
+    button.type = 'button';
+    button.setAttribute('aria-label', `${name}: ${detail}`);
+
+    // The chip is the drift's own skid — the dark tyre lit gold while the
+    // cart drifts on every turn, and dimmed while the drift waits on the key.
+    const chip = document.createElement('span');
+    chip.className = `choice-card-chip series-chip-${on ? 'drift-on' : 'drift-off'}`;
+    const tyre = document.createElement('span');
+    tyre.className = 'series-drift-tyre';
+    chip.appendChild(tyre);
+
+    const title = document.createElement('span');
+    title.className = 'choice-card-name';
+    title.textContent = name;
+
+    const line = document.createElement('span');
+    line.className = 'choice-card-kind';
+    line.textContent = detail;
+
+    button.append(chip, title, line);
+    button.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      this.pickDrift(on);
+    });
+
+    this.screen.grid.appendChild(button);
+    this.driftCards.set(on, button);
+  }
+
   /// A ghost card tapped: the ghost is turned on or off, and the setup goes
   /// on to the choice after it.
   pick(on) {
@@ -150,27 +194,41 @@ export class GhostPicker {
     return true;
   }
 
+  /// A drift card tapped: the drift is set to always or to hold, and the
+  /// setup goes on to the series.
+  pickDrift(on) {
+    this.focused = on ? 4 : 5;
+    this.onDrift?.(on);
+    this.select(this.current, this.tilt, on);
+    this.screen.hide();
+    this.onNext?.();
+  }
+
   /// The arrow keys step through the switches, applying each as it is
   /// reached: the ghost on and off, then tilt on and off — a device with
-  /// no motion sensor steps past tilt on.
+  /// no motion sensor steps past tilt on — then the drift always and on hold.
   step(delta) {
     let index = this.focused;
     for (let n = 0; n < OPTIONS.length; n++) {
       index = (index + delta + OPTIONS.length) % OPTIONS.length;
       const option = OPTIONS[index];
-      if (option.tilt && option.on && !isTiltAvailable()) continue;
+      if (option.kind === 'tilt' && option.on && !isTiltAvailable()) continue;
       this.focused = index;
-      if (option.tilt) this.pickTilt(option.on, true);
-      else this.onPick?.(option.on);
+      if (option.kind === 'tilt') this.pickTilt(option.on, true);
+      else if (option.kind === 'drift') {
+        this.onDrift?.(option.on);
+        this.select(this.current, this.tilt, option.on);
+      } else this.onPick?.(option.on);
       return;
     }
   }
 
-  /// Marks the ghost and tilt as they are turned, without opening the
+  /// Marks the ghost, tilt and drift as they are turned, without opening the
   /// screen.
-  select(on, tilt = this.tilt) {
+  select(on, tilt = this.tilt, drift = this.driftAlways) {
     this.current = Boolean(on);
     this.tilt = Boolean(tilt);
+    this.driftAlways = Boolean(drift);
     for (const [key, card] of this.cards) {
       const selected = key === this.current;
       card.classList.toggle('is-selected', selected);
@@ -181,12 +239,17 @@ export class GhostPicker {
       card.classList.toggle('is-selected', selected);
       card.setAttribute('aria-pressed', String(selected));
     }
+    for (const [key, card] of this.driftCards) {
+      const selected = key === this.driftAlways;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-pressed', String(selected));
+    }
   }
 
-  /// Opens the screen with the ghost and tilt as they are turned already
-  /// ringed.
-  show(on, tilt = loadTiltOn()) {
-    this.select(on, tilt);
+  /// Opens the screen with the ghost, tilt and drift as they are turned
+  /// already ringed.
+  show(on, tilt = loadTiltOn(), drift = loadDriftAlways()) {
+    this.select(on, tilt, drift);
     this.focused = on ? 0 : 1;
     this.screen.show();
   }

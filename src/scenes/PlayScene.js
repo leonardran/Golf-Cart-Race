@@ -16,6 +16,7 @@ import { createSheep } from '../sheep.js';
 import { createWildlife } from '../wildlife.js';
 import { createAnimals } from '../animals.js';
 import { createGoldenBalls } from '../goldenBalls.js';
+import { loadDriftAlways, saveDriftAlways } from '../driftMode.js';
 import { createWind } from '../wind.js';
 import { DriftDust } from '../driftDust.js';
 import { TreeLeaves } from '../leaves.js';
@@ -751,6 +752,12 @@ export class PlayScene extends Scene {
     // Arcade driving feel: velocity split, suspension, body lean, jumps.
     this.vel = { x: 0, z: 0 };
     this.drifting = false;
+    // Whether the cart drifts on every turn (always drift) or only while the
+    // drift is held on F or the Drift button. G turns it on and off in the race,
+    // and the start screen's switch sets it before one.
+    this.driftAlways = loadDriftAlways();
+    this.driftKey = false;
+    this.driftButton = false;
     this.bodyRoll = 0;
     this.bodyRollVel = 0;
     this.bodyPitch = 0;
@@ -988,7 +995,7 @@ export class PlayScene extends Scene {
     this.hintText = addText(
       hasTouchScreen()
         ? 'Steer with the stick · hold gas to go and brake to stop'
-        : 'Arrow keys or WASD to drive · S to brake · Shift to boost · Space for a wheelie · H for the horn · E to use a power-up · M for the map · V for the camera · P to pause · R to restart · K to mute · B for the controls',
+        : 'Arrow keys or WASD to drive · S to brake · Shift to boost · Space for a wheelie · G for drift mode · H for the horn · E to use a power-up · M for the map · V for the camera · P to pause · R to restart · K to mute · B for the controls',
       {
         top: 'calc(env(safe-area-inset-top) + 214px)',
         left: '16px',
@@ -1257,6 +1264,24 @@ export class PlayScene extends Scene {
           backgroundColor: 'color-mix(in srgb, #22d3ee 26%, transparent)'
         }
       });
+      // The Drift button: a thumb holds it while the drift is set to hold
+      // (see src/driftMode.js); with always drift on the cart slides on every
+      // turn anyway and the button stays out of the way.
+      this.driftButtonEl = addButton({
+        icon: 'wind',
+        label: 'Drift',
+        onPress: () => { this.driftButton = true; },
+        onRelease: () => { this.driftButton = false; },
+        style: {
+          position: 'absolute',
+          right: '100px',
+          bottom: 'calc(env(safe-area-inset-bottom) + 176px)',
+          width: '58px',
+          height: '58px',
+          backgroundColor: 'color-mix(in srgb, #f59e0b 26%, transparent)'
+        }
+      });
+      this.syncDriftButton();
     }
     // The horn: H on a keyboard, and a button beside the brake on a touch
     // screen, so the toy is there on whatever the game is played with.
@@ -1295,8 +1320,13 @@ export class PlayScene extends Scene {
     });
 
     this.onKey = (event) => {
-      // Shift is the boost's, held down, and a key held over the pause card
-      // belongs to the card, not to the race.
+      // Shift is the boost's and F the drift's when the drift is set to
+      // hold; both are held down, and a key held over the pause card belongs
+      // to the card, not to the race.
+      if (event.code === 'KeyF') {
+        event.preventDefault();
+        if (!this.paused) this.driftKey = true;
+      }
       if (event.code === 'KeyH') {
         event.preventDefault();
         // One beep per press, however long the key is held down.
@@ -1306,6 +1336,11 @@ export class PlayScene extends Scene {
         event.preventDefault();
         // One step per press, however long the key is held down.
         if (!event.repeat && !this.paused) this.cycleCamera();
+      }
+      if (event.code === 'KeyG') {
+        event.preventDefault();
+        // Turns always drift on and off, in the race as it runs.
+        if (!event.repeat && !this.paused) this.toggleDriftMode();
       }
       if (event.code === 'KeyK') {
         event.preventDefault();
@@ -1359,6 +1394,7 @@ export class PlayScene extends Scene {
       }
     };
     this.onKeyUp = (event) => {
+      if (event.code === 'KeyF') this.driftKey = false;
       if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') this.boostKey = false;
     };
     this.onBlur = () => {
@@ -1366,6 +1402,8 @@ export class PlayScene extends Scene {
       this.boostButton = false;
       this.gasButton = false;
       this.brakeButton = false;
+      this.driftKey = false;
+      this.driftButton = false;
       if (this.lookDragging) this.endLook();
     };
     window.addEventListener('keydown', this.onKey);
@@ -1692,11 +1730,12 @@ export class PlayScene extends Scene {
     if (input.brake > 0) {
       accel -= input.brake * (s.speed > 0.5 ? BRAKE * this.env.brake : REVERSE_ACCEL);
     }
-    // The cart drifts every time it is steered at speed: there is no button
-    // to hold — turning the wheel into a corner at pace slides the rear out,
-    // and straightening up lets it settle.
+    // With always drift on (the default) the cart drifts every time it is
+    // steered at speed; with it off the drift is held on F or the Drift
+    // button. Straightening up lets it settle either way.
     const canDrift = Math.abs(s.speed) >= DRIFT_MIN_SPEED && !this.airborne;
-    if (canDrift && this.drifting) accel *= DRIFT_ACCEL_CUT;
+    const wantsDrift = this.driftAlways || input.drift || this.driftKey || this.driftButton;
+    if (canDrift && wantsDrift && this.drifting) accel *= DRIFT_ACCEL_CUT;
     // Water and deep sand bog the cart down to a wade.
     cap *= this.bog;
     const prevSpeed = s.speed;
@@ -1709,7 +1748,7 @@ export class PlayScene extends Scene {
       s.speed = clamp(nextSpeed, -REVERSE_SPEED, cap);
     }
     const speedDelta = (s.speed - prevSpeed) / Math.max(dt, 0.0001);
-    this.drifting = canDrift && Math.abs(this.steer) > DRIFT_STEER_MIN;
+    this.drifting = canDrift && wantsDrift && Math.abs(this.steer) > DRIFT_STEER_MIN;
 
     // Steering needs the cart rolling, and reverses with it. Wet grass costs
     // some grip, so the cart corners a little wider in the rain, and the wet
@@ -2204,6 +2243,8 @@ export class PlayScene extends Scene {
     // A restart from the pause card starts a fresh race: the card goes and
     // the race runs again before the cart goes back to the grid.
     this.leavePause();
+    this.driftKey = false;
+    this.driftButton = false;
     this.resetCart();
     // The rivals go back to their places on the grid with the player. The
     // line recorded so far goes with the old race, and the ghost waits out
@@ -3467,6 +3508,30 @@ export class PlayScene extends Scene {
     this.shadow.position.set(x, groundY + 0.07, z);
     this.shadow.rotation.y = heading + this.trickSpin;
     this.shadow.children[0].material.opacity = 0.42 * Math.max(0.15, 1 - lift * 0.3);
+  }
+
+  /// Turns always drift on or off in the race: on, the cart slides on every
+  /// turn at speed; off, the drift is held on F or the Drift button. The
+  /// choice is kept on the device, and a short line over the course says
+  /// which way it went. G does the same from the keyboard.
+  toggleDriftMode() {
+    this.driftAlways = !this.driftAlways;
+    saveDriftAlways(this.driftAlways);
+    this.syncDriftButton();
+    this.itemBanner.textContent = this.driftAlways
+      ? 'Drift: always'
+      : hasTouchScreen() ? 'Drift: hold the Drift button' : 'Drift: hold F';
+    this.itemBanner.style.color = '#ffffff';
+    this.itemBanner.style.display = 'block';
+    this.itemBannerTimer = 1.6;
+    haptic('tick');
+  }
+
+  /// Shows the Drift button on a touch screen while the drift is set to hold,
+  /// and keeps it out of the way while the cart drifts on every turn anyway.
+  syncDriftButton() {
+    if (!this.driftButtonEl) return;
+    this.driftButtonEl.style.display = this.driftAlways ? 'none' : 'block';
   }
 
   /// Steps to the next camera view — the standard chase, the close view behind
