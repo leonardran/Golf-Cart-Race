@@ -959,6 +959,32 @@ html, body {
 
 .laps-chip:active { transform: scale(0.94); }
 
+/* The switches screen's Continue button: the setup's way on from the ghost,
+   tilt, drift and lane assist switches, under the grid in the gold of the
+   clubhouse's buy buttons and thumb-sized. */
+.choice-next-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 11px;
+}
+
+.choice-next {
+  min-width: 132px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(#ffe08a, #f2b21c 60%, #dd9c0a);
+  color: #4a3000;
+  font: 800 15px/1.2 -apple-system, system-ui, sans-serif;
+  box-shadow: inset 0 0 0 1px rgba(120, 74, 0, 0.35), 0 3px 0 rgba(120, 74, 0, 0.45);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.choice-next:active { transform: scale(0.97); }
+
 /* A short panel's screens tighten their cards, so more of the grid is seen
    without scrolling. */
 @media (max-height: 430px) {
@@ -972,6 +998,8 @@ html, body {
   .choice-hint { margin-top: 8px; }
   .laps-row { margin-top: 7px; }
   .laps-chip { min-width: 42px; height: 34px; font-size: 15px; }
+  .choice-next-row { margin-top: 7px; }
+  .choice-next { min-width: 112px; min-height: 40px; padding: 0 16px; font-size: 13px; border-radius: 12px; }
 }
 
 /* The cart picker: a card over the course, sized for a thumb on a phone. */
@@ -2608,7 +2636,8 @@ html, body {
 .garage-close,
 .shop-card,
 .shop-back,
-.cabinet-back {
+.cabinet-back,
+.choice-next {
   transition: transform 0.12s ease, background-color 0.12s ease,
               border-color 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
@@ -2659,6 +2688,11 @@ html, body {
 
   .laps-chip.is-selected:hover { background: #141b26; }
 
+  .choice-next:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
   .choice-card:disabled:hover {
     border-color: transparent;
     background: rgba(11, 18, 28, 0.05);
@@ -2708,6 +2742,7 @@ html, body {
 .weather-chip:focus-visible,
 .choice-card:focus-visible,
 .laps-chip:focus-visible,
+.choice-next:focus-visible,
 .choice-row:focus-visible,
 .choice-close:focus-visible,
 .garage-close:focus-visible,

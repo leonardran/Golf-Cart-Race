@@ -1,16 +1,17 @@
 // The ghost, tilt and assists screen: the ghost of the course's best run
 // turned on or off, the phone's Tilt steering turned on or off, the drift
 // turned to always-on or held and the lane assist turned on or off — on a card
-// of each. It is one of the setup's choices, asked before the series the race
-// is run in: a ghost turned on is chased round the course and one turned off
-// is not (a time attack always races the ghost and a free drive keeps none,
-// whatever is picked here, see src/scenes/PlayScene.js); tilt turned on steers
-// the cart by leaning the phone, and off — the default — steers with the stick
-// and the keys (see src/tilt.js); the drift set to always slides the cart on
-// every turn at speed, and on hold only while F or the Drift button is held
-// (see src/driftMode.js); the lane assist, off by default, steers the cart
-// back into the lane whenever it strays towards the grass (see
-// src/laneAssist.js).
+// of each. Every switch stays set as it is tapped and the screen stays open
+// until Continue, so every option is chosen before the setup goes on to the
+// series the race is run in: a ghost turned on is chased round the course and
+// one turned off is not (a time attack always races the ghost and a free drive
+// keeps none, whatever is picked here, see src/scenes/PlayScene.js); tilt
+// turned on steers the cart by leaning the phone, and off — the default —
+// steers with the stick and the keys (see src/tilt.js); the drift set to
+// always slides the cart on every turn at speed, and on hold only while F or
+// the Drift button is held (see src/driftMode.js); the lane assist, off by
+// default, steers the cart back into the lane whenever it strays towards the
+// grass (see src/laneAssist.js).
 //
 // A device without a motion sensor keeps tilt off: its Tilt on card is
 // dimmed and unpressable, and the arrow keys step past it. Turning tilt on
@@ -55,10 +56,27 @@ export class GhostPicker {
     this.driftCards = new Map();
     this.laneCards = new Map();
 
+    // Every switch is set here before the setup goes on, so tapping a card
+    // only turns its switch and leaves the screen open; the Continue button
+    // under the grid is what moves on to the series.
+    const nextRow = document.createElement('div');
+    nextRow.className = 'choice-next-row';
+    const nextButton = document.createElement('button');
+    nextButton.className = 'choice-next';
+    nextButton.type = 'button';
+    nextButton.textContent = 'Continue';
+    nextButton.setAttribute('aria-label', 'Continue to the series');
+    nextButton.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      this.next();
+    });
+    nextRow.appendChild(nextButton);
+
     this.screen = new ChoiceScreen({
       title: 'Ghost, tilt & assists',
-      hint: 'Tap a switch to turn it on or off',
-      onBack
+      hint: 'Tap the switches you want, then Continue',
+      onBack,
+      extra: nextRow
     });
 
     this.ghostCard(true, 'Ghost on', 'Chase this course\'s best run');
@@ -209,21 +227,20 @@ export class GhostPicker {
     this.laneCards.set(on, button);
   }
 
-  /// A ghost card tapped: the ghost is turned on or off, and the setup goes
-  /// on to the choice after it.
+  /// A ghost card tapped: the ghost is turned on or off and the screen stays
+  /// open, so every switch is set before Continue moves the setup on.
   pick(on) {
     this.focused = on ? 0 : 1;
     this.onPick?.(on);
-    this.screen.hide();
-    this.onNext?.();
+    this.select(on, this.tilt, this.driftAlways, this.laneAssist);
   }
 
   /// A tilt card tapped, or stepped to with the arrow keys: the phone asks
   /// for its motion on the first touch where the browser wants asking.
-  /// Taken, the choice is kept and the setup goes on; refused — or a device
-  /// without a motion sensor — it stays off and the screen waits on the
-  /// switch, so the player sees it did not take.
-  async pickTilt(on, stepping = false) {
+  /// Taken, the choice is kept on this screen; refused — or a device without
+  /// a motion sensor — it stays off and the screen waits on the switch, so
+  /// the player sees it did not take.
+  async pickTilt(on) {
     const ok = await this.onTilt?.(on);
     this.focused = on ? 2 : 3;
     if (on && ok === false) {
@@ -231,29 +248,27 @@ export class GhostPicker {
       return false;
     }
     this.select(this.current, on);
-    if (!stepping) {
-      this.screen.hide();
-      this.onNext?.();
-    }
     return true;
   }
 
-  /// A drift card tapped: the drift is set to always or to hold, and the
-  /// setup goes on to the next choice.
+  /// A drift card tapped: the drift is set to always or to hold and the
+  /// screen stays open.
   pickDrift(on) {
     this.focused = on ? 4 : 5;
     this.onDrift?.(on);
     this.select(this.current, this.tilt, on, this.laneAssist);
-    this.screen.hide();
-    this.onNext?.();
   }
 
-  /// A lane assist card tapped: the assist is turned on or off, and the setup
-  /// goes on to the series.
+  /// A lane assist card tapped: the assist is turned on or off and the screen
+  /// stays open.
   pickLane(on) {
     this.focused = on ? 6 : 7;
     this.onLane?.(on);
     this.select(this.current, this.tilt, this.driftAlways, on);
+  }
+
+  /// Continue: the switches as they were set, the setup goes on to the series.
+  next() {
     this.screen.hide();
     this.onNext?.();
   }
@@ -269,7 +284,7 @@ export class GhostPicker {
       const option = OPTIONS[index];
       if (option.kind === 'tilt' && option.on && !isTiltAvailable()) continue;
       this.focused = index;
-      if (option.kind === 'tilt') this.pickTilt(option.on, true);
+      if (option.kind === 'tilt') this.pickTilt(option.on);
       else if (option.kind === 'drift') {
         this.onDrift?.(option.on);
         this.select(this.current, this.tilt, option.on, this.laneAssist);
