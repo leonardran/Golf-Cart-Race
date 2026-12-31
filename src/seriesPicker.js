@@ -3,13 +3,22 @@
 // course's best line, a free drive to learn the course with no clock, a
 // drift trial scored by the style points its run banks, or the pitch — the
 // football mini game played with the carts. The last choice of the setup, so
-// picking it starts the race. Built from DOM like the rest of the HUD — a
-// series is a card, not a raycast.
+// picking it starts the race. A free drive also picks the sky it runs under
+// right here: the weather and the time of day stepped through beside the Free
+// drive card, instead of the random roll every other series takes. Built from
+// DOM like the rest of the HUD — a series is a card, not a raycast.
 
 import { ChoiceScreen } from './choiceScreen.js';
 import { courseName, cupCourseIndex } from './course/layout.js';
 import { loadCup, setCupLaps, LAP_OPTIONS, CUP_RACES } from './cup.js';
 import { loadKnockout, KNOCKOUT_ROUNDS } from './knockout.js';
+import {
+  WEATHER_CHOICES,
+  TIME_CHOICES,
+  WEATHER_NAMES,
+  TIME_NAMES,
+  weatherInfo
+} from './environment.js';
 
 const SERIES = ['single', 'cup', 'time', 'free', 'drift', 'pitch'];
 
@@ -23,11 +32,15 @@ export const SERIES_NAMES = {
 };
 
 export class SeriesPicker {
-  constructor({ onPick, onNext, onBack, onLaps = null }) {
+  constructor({ onPick, onNext, onBack, onLaps = null, onWeather = null, onTime = null }) {
     this.onPick = onPick;
     this.onNext = onNext;
     this.onLaps = onLaps;
+    this.onWeather = onWeather;
+    this.onTime = onTime;
     this.current = 'single';
+    this.weather = WEATHER_CHOICES[0];
+    this.time = TIME_CHOICES[0];
     this.cards = new Map();
     this.lapsButtons = new Map();
 
@@ -54,11 +67,26 @@ export class SeriesPicker {
     }
     this.lapsRow = lapsRow;
 
+    // The free drive's sky, under the laps: the weather and the time of day
+    // it runs under, each stepped through by a pair of thumb-sized buttons,
+    // rather than taking the roll every other series runs under. The row
+    // shows only while the Free drive card is the series in force.
+    const skyRow = document.createElement('div');
+    skyRow.className = 'sky-row';
+    this.skyRow = skyRow;
+    this.weatherStep = this.skyStepper('weather', 'weather', (delta) => this.stepSky('weather', delta));
+    this.timeStep = this.skyStepper('time', 'time of day', (delta) => this.stepSky('time', delta));
+    skyRow.append(this.weatherStep.wrap, this.timeStep.wrap);
+
+    const extras = document.createElement('div');
+    extras.className = 'series-extras';
+    extras.append(lapsRow, skyRow);
+
     this.screen = new ChoiceScreen({
       title: 'Choose your series',
       hint: 'Tap a series to race at it',
       onBack,
-      extra: lapsRow
+      extra: extras
     });
 
     this.card('single', 'Single race');
@@ -67,6 +95,7 @@ export class SeriesPicker {
     this.card('free', 'Free drive');
     this.card('drift', 'Drift trial');
     this.card('pitch', 'Pitch mini game');
+    this.selectSky(this.weather, this.time);
   }
 
   card(key, name) {
@@ -164,6 +193,66 @@ export class SeriesPicker {
     this.select(this.current);
   }
 
+  /// One stepper of the free drive's sky: a button either side of the value
+  /// to step it back or on a place, the value showing the word for what is
+  /// picked and, for the weather, its own icon beside it.
+  skyStepper(kind, name, onStep) {
+    const wrap = document.createElement('div');
+    wrap.className = `sky-step is-${kind}`;
+    const prev = document.createElement('button');
+    prev.className = 'sky-btn sky-prev';
+    prev.type = 'button';
+    prev.style.backgroundImage = 'var(--icon-chevron-left)';
+    prev.setAttribute('aria-label', `Previous ${name}`);
+    prev.addEventListener('click', (event) => {
+      event.preventDefault();
+      onStep(-1);
+    });
+    const value = document.createElement('span');
+    value.className = 'sky-value';
+    const icon = document.createElement('span');
+    icon.className = 'sky-icon';
+    const label = document.createElement('span');
+    label.className = 'sky-name';
+    value.append(icon, label);
+    const next = document.createElement('button');
+    next.className = 'sky-btn sky-next';
+    next.type = 'button';
+    next.style.backgroundImage = 'var(--icon-chevron-right)';
+    next.setAttribute('aria-label', `Next ${name}`);
+    next.addEventListener('click', (event) => {
+      event.preventDefault();
+      onStep(1);
+    });
+    wrap.append(prev, value, next);
+    return { wrap, prev, next, icon, label };
+  }
+
+  /// Steps the weather or the time of day a free drive runs under by one
+  /// place in its list, round the end to the start again.
+  stepSky(kind, delta) {
+    const choices = kind === 'weather' ? WEATHER_CHOICES : TIME_CHOICES;
+    const current = kind === 'weather' ? this.weather : this.time;
+    const index = Math.max(0, choices.indexOf(current));
+    const next = choices[(index + delta + choices.length) % choices.length];
+    if (kind === 'weather') this.onWeather?.(next);
+    else this.onTime?.(next);
+  }
+
+  /// Marks the sky picked for a free drive: the weather's icon and word and
+  /// the time of day beside the Free drive choice.
+  selectSky(weather, time) {
+    this.weather = WEATHER_CHOICES.includes(weather) ? weather : WEATHER_CHOICES[0];
+    this.time = TIME_CHOICES.includes(time) ? time : TIME_CHOICES[0];
+    const info = weatherInfo({ weather: this.weather, time: this.time });
+    this.weatherStep.icon.style.backgroundImage = `var(--icon-${info.icon})`;
+    this.weatherStep.label.textContent = WEATHER_NAMES[this.weather];
+    this.timeStep.label.textContent = TIME_NAMES[this.time];
+    this.weatherStep.wrap.setAttribute('role', 'group');
+    this.weatherStep.wrap.setAttribute('aria-label', `Weather: ${WEATHER_NAMES[this.weather]}`);
+    this.timeStep.wrap.setAttribute('aria-label', `Time of day: ${TIME_NAMES[this.time]}`);
+  }
+
   /// Marks the series in force, without opening the screen.
   select(key) {
     this.current = key;
@@ -185,6 +274,9 @@ export class SeriesPicker {
     // A pitch match has no laps to run, so the lap chips are set aside while
     // the mini game is the series showing — every race keeps its own laps.
     this.lapsRow.style.display = key === 'pitch' ? 'none' : '';
+    // The sky stepper belongs to the free drive alone: every other series
+    // takes the random roll of the weather and the time of day.
+    this.skyRow.style.display = key === 'free' ? '' : 'none';
     const laps = loadCup().laps;
     for (const [n, button] of this.lapsButtons) {
       const selected = n === laps;

@@ -41,7 +41,9 @@ import {
   mirrors as buildMirrors,
   roofPanel as buildRoof,
   canopyPosts,
-  golfBag as buildGolfBag
+  golfBag as buildGolfBag,
+  undercarriage,
+  chassisDetails
 } from './cartKit.js';
 
 export const CART_WHEEL_RADIUS = WHEEL_RADIUS;
@@ -113,7 +115,7 @@ export function createGolfCart(skin = CART_SKINS[0], liveries = []) {
   // Chassis, nose and cowl, shared by every body style. The chassis stays a
   // clean slab so the liveries on its flanks sit flat; the nose is rounded,
   // and the grille, lamps and bumper dress it.
-  part(parts, new THREE.BoxGeometry(1.15, 0.32, 2.3), paint, [0, 0.5, 0]);
+  part(parts, roundedBox(1.15, 0.32, 2.3, 0.05), paint, [0, 0.5, 0]);
   part(parts, roundedBox(1.1, 0.45, 0.6, 0.06), paint, [0, 0.62, 1.2]);
   part(parts, roundedBox(1.1, 0.15, 0.34, 0.05), trim, [0, 0.86, 0.55]);
 
@@ -122,6 +124,11 @@ export function createGolfCart(skin = CART_SKINS[0], liveries = []) {
   const steeringWheel = buildSteering(parts, mats);
   buildDashboard(parts, mats, { electric });
   runningBoards(parts, mats);
+  undercarriage(parts, mats);
+  // The coachwork's own details — door shut lines, bonnet creases and latch,
+  // door handles and filler cap — on the two road bodies; the racer wears
+  // its own aero fittings instead.
+  if (skin.body !== 'racer') chassisDetails(parts, mats);
 
   // The front bumper: a rounded dark bar with a bright insert, and the
   // overriders a two seater and a utility cart carry.
@@ -187,6 +194,24 @@ export function createGolfCart(skin = CART_SKINS[0], liveries = []) {
       { geometry: roundedBox(0.06, 0.3, 0.06, 0.012), position: [-0.47, 0.82, -0.9] },
       { geometry: roundedBox(0.06, 0.3, 0.06, 0.012), position: [-0.07, 0.82, -0.9] }
     ]);
+    // The bed floor's ribs, the tailgate's hinges and latch, the tow hitch
+    // under the tail and a rake left leaning in the bed.
+    const ribs = [];
+    for (const x of [-0.36, -0.12, 0.12, 0.36]) {
+      ribs.push({ geometry: roundedBox(0.07, 0.02, 0.86, 0.01), position: [x, 0.73, -0.95] });
+    }
+    mergePieces(parts, mats.dark ?? trim, ribs);
+    mergePieces(parts, hub, [
+      { geometry: roundedBox(0.1, 0.06, 0.03, 0.012), position: [-0.42, 0.68, -1.515] },
+      { geometry: roundedBox(0.1, 0.06, 0.03, 0.012), position: [0.42, 0.68, -1.515] },
+      { geometry: roundedBox(0.16, 0.05, 0.03, 0.012), position: [0, 0.99, -1.516] },
+      { geometry: roundedBox(0.3, 0.03, 0.04, 0.012), position: [0, 0.945, -1.532] },
+      { geometry: new THREE.SphereGeometry(0.05, 10, 8), position: [0, 0.345, -1.43] }
+    ]);
+    limb(parts, [0, 0.3, -1.18], [0, 0.3, -1.41], 0.03, hub);
+    // The rake stood up in the bed's rear corner, leaning on the canopy post.
+    limb(parts, [-0.42, 0.78, -1.38], [-0.38, 1.66, -0.97], 0.022, frame);
+    part(parts, roundedBox(0.36, 0.05, 0.055, 0.015), trim, [-0.38, 1.67, -0.96]);
     rearZ = -1.51;
     rearY = 0.84;
     bumperZ = -1.16;
@@ -244,6 +269,31 @@ export function createGolfCart(skin = CART_SKINS[0], liveries = []) {
     mergePieces(parts, trim, [
       { geometry: roundedBox(1.06, 0.1, 0.3, 0.035), position: [0, 0.36, -1.2] }
     ]);
+
+    // The roll hoop's foam padding, the diffuser fins and exhausts under the
+    // tail, the canards on the nose, the air intake ahead of the bonnet's
+    // artwork and the polished filler cap on the rear quarter.
+    mergePieces(parts, trim, [
+      { geometry: roundedBox(0.66, 0.09, 0.09, 0.035), position: [0, 1.98, -0.58] },
+      { geometry: roundedBox(0.3, 0.05, 0.18, 0.022), position: [0, 0.852, 1.42] },
+      { geometry: new THREE.CylinderGeometry(0.023, 0.023, 0.02, 10), position: [0.19, 0.3, -1.315], rotation: [Math.PI / 2, 0, 0] },
+      { geometry: new THREE.CylinderGeometry(0.023, 0.023, 0.02, 10), position: [-0.19, 0.3, -1.315], rotation: [Math.PI / 2, 0, 0] }
+    ]);
+    for (const x of [-0.4, -0.14, 0.14, 0.4]) {
+      part(parts, roundedBox(0.025, 0.1, 0.24, 0.01), trim, [x, 0.29, -1.22]);
+    }
+    for (const side of [-1, 1]) {
+      limb(parts, [0.19 * side, 0.28, -0.95], [0.19 * side, 0.3, -1.31], 0.028, hub);
+      part(parts, roundedBox(0.16, 0.025, 0.2, 0.01), accent, [0.54 * side, 0.46, 1.34], {
+        rotation: [0, 0, 0.16 * side]
+      });
+    }
+    mergePieces(parts, accent, [
+      { geometry: roundedBox(0.08, 0.014, 0.16, 0.008), position: [0, 0.881, 1.42] }
+    ]);
+    part(parts, new THREE.CylinderGeometry(0.048, 0.048, 0.02, 14), hub, [0.58, 0.62, -1.05], {
+      rotation: [0, 0, Math.PI / 2]
+    });
   }
 
   // The motor: the racing cart travels light, the rest carry their bag and

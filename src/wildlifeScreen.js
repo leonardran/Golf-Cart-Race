@@ -49,7 +49,36 @@ const SILHOUETTES = {
     + '<path d="M8.6 12.9c.6-2 2.4-3.4 4.6-3.4 1.6 0 2.8.6 3.6 1.5l1.9.5-1.8 1c-.7 1.6-2.4 2.7-4.6 2.7-2.2 0-3.9-1-3.7-2.3Z"/>'
     + '<circle cx="15.9" cy="8.2" r="2"/>'
     + '<path d="M17.9 8.2h2.2"/>'
-    + '<path d="M10.6 14.6 8.8 18.8M13.4 14.4l1.2 3.6"/>'
+    + '<path d="M10.6 14.6 8.8 18.8M13.4 14.4l1.2 3.6"/>',
+  // A rabbit sat on its haunches: the rounded body, the head with its two
+  // long ears up and the puff of a tail behind it.
+  rabbits: '<path d="M5.2 17.8c-1.2-.6-2.2-1.9-2.2-3.5 0-2.6 2-4.6 4.8-4.6 2.2 0 4 1 4.9 2.6"/>'
+    + '<path d="M5 18.2h8.8c1.6 0 2.8-1.1 2.8-2.7 0-1.4-.6-2.8-1.6-3.8"/>'
+    + '<circle cx="16.6" cy="9.9" r="2.6"/>'
+    + '<path d="M15.2 7.9c-.7-1.6-1-3.4-.7-4.7.3-1 1.6-1 1.8 0 .3 1.4.2 3.1-.2 4.5"/>'
+    + '<path d="M17.4 7.5c.2-1.6.8-3.3 1.6-4.2.7-.8 1.8-.2 1.5.8-.4 1.4-1.1 2.9-1.9 4"/>'
+    + '<circle cx="17.8" cy="9.6" r=".6"/>'
+    + '<circle cx="3.9" cy="14.6" r="1.5"/>',
+  // A heron stood at the water's edge: the hunched body, the long neck
+  // curled back on itself, the dagger of a bill and the thin stilts.
+  herons: '<path d="M4.4 11.6c1.2-2 3.6-3 6-2.6 2.2.4 3.6 1.8 4 3.6.3 1.4-.3 2.7-1.7 3.4-2 1-4.9.7-6.9-.5-1.5-.9-2.3-2.3-1.4-3.9Z"/>'
+    + '<path d="M13.8 10.2c1.8-.3 2.4-1.9 1.6-3.2-.8-1.3-.5-2.9 1-3.4 1.4-.4 2.8.5 3.2 1.8"/>'
+    + '<circle cx="18.6" cy="5.5" r="1.6"/>'
+    + '<path d="M20.1 5.5 23 6.3 20.1 6.7"/>'
+    + '<path d="M17.2 4.2c-.5-.8-.7-1.6-.5-2.4"/>'
+    + '<path d="M9.6 15.6v3.6M12.6 15.4v3.8"/>'
+    + '<path d="M8.2 19.3h2.6M11.2 19.3h2.6"/>'
+    + '<path d="M7.4 12.8c1.6.7 3.6.7 5.4-.2"/>',
+  // A pheasant in the long grass: the plump body, the small head on its
+  // neck, the legs under it and the long tail sweeping away behind.
+  pheasants: '<path d="M8.6 11.4c1.5-1.4 3.8-1.9 6-1.3 1.8.5 3 1.8 3.2 3.4.2 1.5-.6 2.8-2.1 3.4-1.9.7-4.4.4-6.2-.7-2-1.2-2.6-3.2-.9-4.8Z"/>'
+    + '<path d="M7.6 11.6C5.4 11.8 3.4 13.4 1.8 16.4c2.4-.4 4.6-1.5 6.3-3.2"/>'
+    + '<path d="M15.4 10.3c.7-1.2 1.6-2 2.7-2.3"/>'
+    + '<circle cx="18.6" cy="7.6" r="1.5"/>'
+    + '<path d="M19.9 7.8 22 8.4 19.9 8.9"/>'
+    + '<path d="M11 15.8v3.5M13.4 15.5v3.8"/>'
+    + '<path d="M9.8 19.3h2.4M12.2 19.3h2.4"/>'
+    + '<path d="M10.6 12.8c1.4-.7 3.1-.8 4.6-.4"/>'
 };
 
 /// One creature's line silhouette as a data URI in the journal's ink.

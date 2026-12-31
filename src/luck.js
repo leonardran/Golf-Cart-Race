@@ -15,7 +15,8 @@ export const POWERUPS = [
   { id: 'cell', name: 'Power Cell', icon: 'battery-charging', color: '#22c55e', weight: 25, hint: 'boost meter filled' },
   { id: 'magnet', name: 'Magnet', icon: 'magnet', color: '#f472b6', weight: 25, hint: 'grabs batteries from afar' },
   { id: 'hop', name: 'Super Hop', icon: 'rocket', color: '#60a5fa', weight: 20, hint: 'hop high, land fast' },
-  { id: 'chill', name: 'Chill Cone', icon: 'snowflake', color: '#7dd3fc', weight: 20, hint: 'freezes the rivals' }
+  { id: 'chill', name: 'Chill Cone', icon: 'snowflake', color: '#7dd3fc', weight: 20, hint: 'freezes the rivals' },
+  { id: 'smoke', name: 'Smoke Puff', icon: 'cloud', color: '#cbd5e1', weight: 18, hint: 'smokes the rivals' }
 ];
 
 const TOTAL_WEIGHT = POWERUPS.reduce((sum, p) => sum + p.weight, 0);

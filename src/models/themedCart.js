@@ -27,7 +27,9 @@ import {
   windscreen as buildWindscreen,
   mirrors as buildMirrors,
   roofPanel as buildRoof,
-  canopyPosts
+  canopyPosts,
+  undercarriage,
+  chassisDetails
 } from './cartKit.js';
 
 /// Builds one themed cart: the group, its steering wheel, the headlamp
@@ -93,7 +95,7 @@ export function createThemedCart(skin) {
   // stays a clean slab so the name painted on its flanks sits flat, the nose
   // is rounded, and the lamps, bezels, seat, steering wheel, dash, dials and
   // step boards are the ones every cart in the game wears (see cartKit.js).
-  part(parts, new THREE.BoxGeometry(1.15, 0.32, 2.3), paint, [0, 0.5, 0]);
+  part(parts, roundedBox(1.15, 0.32, 2.3, 0.05), paint, [0, 0.5, 0]);
   part(parts, roundedBox(1.1, 0.45, 0.6, 0.06), paint, [0, 0.62, 1.2]);
   part(parts, roundedBox(1.1, 0.15, 0.34, 0.05), trim, [0, 0.86, 0.55]);
   part(parts, roundedBox(1.2, 0.12, 0.15, 0.04), trim, [0, 0.31, 1.49]);
@@ -105,6 +107,11 @@ export function createThemedCart(skin) {
   buildSeat(parts, mats);
   const steeringWheel = buildSteering(parts, mats);
   buildDashboard(parts, mats, { electric });
+  // The chassis under every themed body: its axles, springs and battery,
+  // and the shut lines, bonnet creases and handles the trade's own panels
+  // leave showing.
+  undercarriage(parts, mats);
+  chassisDetails(parts, mats, { crease: false, latch: false, cap: false });
 
   // Wheels, wheel arches and the trade's body: every cart gets the treaded
   // wheels and the step boards, and the wheel arches unless its own body

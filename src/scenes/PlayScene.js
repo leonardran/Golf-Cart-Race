@@ -18,13 +18,15 @@ import { createAnimals } from '../animals.js';
 import { createGoldenBalls } from '../goldenBalls.js';
 import { loadDriftAlways, saveDriftAlways } from '../driftMode.js';
 import { loadLaneAssist, saveLaneAssist } from '../laneAssist.js';
-import { createWind } from '../wind.js';
+import { createWind, GUST_SHOVE_SPEED } from '../wind.js';
 import { DriftDust } from '../driftDust.js';
+import { createSmokeCloud, SMOKE_TIME, SMOKE_BURST, SMOKE_RATE } from '../smoke.js';
 import { TreeLeaves } from '../leaves.js';
 import { Slipstream } from '../slipstream.js';
 import { WaterSplash } from '../splash.js';
 import { createPuddles } from '../puddles.js';
 import { SkidMarks } from '../skidMarks.js';
+import { SnowTracks } from '../snowTracks.js';
 import { createLayout, smoothstep, courseName, loadCourseIndex, cupCourseIndex, TRACK_HALF_WIDTH } from '../course/layout.js';
 import { buildCourse } from '../course/course.js';
 import { buildCheckpoints, updateCheckpointGlow, CHECKPOINT_COUNT, GATE_HALF_WIDTH } from '../course/checkpoints.js';
@@ -243,6 +245,10 @@ const SKID_BRAKE_SPEED = 5; // m/s it must be going to leave them braking
 const SKID_BRAKE_INPUT = 0.5; // how much of the brake it takes to count
 const SKID_TRACK = 0.62; // m the rear wheels sit either side of the centre
 const SKID_REAR = 0.95; // m behind the cart's centre they touch the ground
+// The snow tracks: under a snowy sky the wheels press twin ruts wherever the
+// cart drives, and they fade away slowly behind it. Only drawn, like the skid
+// marks, and only laid while it snows.
+const SNOW_TRACK_SPEED = 0.6; // m/s the cart rolls at to press its ruts in
 const BODY_ROLL_MAX = 0.11;
 const BODY_PITCH_RATE = 0.010;
 // The suspension: the body rides on its springs over the wheels, which stay
@@ -276,6 +282,10 @@ const LAND_COMPRESS_TIME = 0.28;
 // at speed, and whooshes past it as the gust rises.
 const GUST_PUSH = 8; // m/s a gust shoves the cart sideways at full strength and speed
 const GUST_WHOOSH_SPEED = 4; // m/s the cart must be going for a gust to whoosh past
+// On a windy day the steady lean at speed is kept light: the wind's stronger
+// gusts come as their own sideways shove (GUST_SHOVE_SPEED in src/wind.js),
+// a pace across the grass that leaves the cart's speed and heading alone.
+const GUST_LEAN_SLIP = 0.35; // share of the steady lean felt on a windy day
 
 // The wooden kicker ramps (see src/course/ramps.js): driving up one at
 // speed throws the cart into a long jump, well higher than cresting a hill
@@ -611,6 +621,12 @@ export class PlayScene extends Scene {
     root.add(this.slip.group);
     this.dust = new DriftDust();
     root.add(this.dust.group);
+    // The Smoke Puff: a thick cloud of white tyre smoke spills from the back
+    // of the cart and rolls over the road behind it, thinning and fading on
+    // its own. A rival driving into it backs off the throttle for a breath
+    // and slows as if gently hit (see src/smoke.js, src/rivals.js).
+    this.smoke = createSmokeCloud();
+    root.add(this.smoke.group);
     // The leaves knocked out of a tree the cart crashes into: its trunk
     // shudders, its crown shakes, and the leaves come loose, flutter down on
     // the wind and lie on the grass (see src/leaves.js).
@@ -637,6 +653,11 @@ export class PlayScene extends Scene {
     // so nothing in the race's physics sees them.
     this.skids = new SkidMarks();
     root.add(this.skids.group);
+    // The tyre tracks in the snow: under a snowy sky the wheels press twin
+    // ruts into the ground wherever the cart drives, and a fresh dusting goes
+    // back over them at a restart. Every other weather lays none at all.
+    this.snowTracks = this.raceWeather.weather === 'snow' ? new SnowTracks() : null;
+    if (this.snowTracks) root.add(this.snowTracks.group);
     // The course's own sound: wind, birdsong, the cart's motor and the splash
     // of a pond. It starts once the player's first gesture lets audio run, and
     // keeps trying to start until then.
@@ -771,6 +792,8 @@ export class PlayScene extends Scene {
     this.hopY = 0;
     this.hopVy = 0;
     this.itemBannerTimer = 0;
+    this.smokeTimer = 0;
+    this.smokeAcc = 0;
 
     // Arcade driving feel: velocity split, suspension, body lean, jumps.
     this.vel = { x: 0, z: 0 };
@@ -907,8 +930,8 @@ export class PlayScene extends Scene {
 
     registerIcons([
       'rotate-ccw', 'car', 'x', 'home', 'zap', 'battery-charging', 'magnet',
-      'rocket', 'snowflake', 'wind', 'chevrons-up', 'hand', 'map', 'pause',
-      'video', 'volume-2', 'volume-x', 'eye', 'eye-off'
+      'rocket', 'snowflake', 'cloud', 'wind', 'chevrons-up', 'hand', 'map',
+      'pause', 'video', 'volume-2', 'volume-x', 'eye', 'eye-off'
     ]);
     // The way into the map by touch. A tiny panel hides the corner map, so a
     // finger needs a button of its own there — the M key serves a keyboard —
@@ -1538,6 +1561,8 @@ export class PlayScene extends Scene {
     if (this.wind.gustStarted && Math.abs(this.state.speed) > GUST_WHOOSH_SPEED) {
       whoosh(0.1 + 0.06 * Math.min(1, this.wind.strength), 0.8);
     }
+    // On a windy day a stronger gust whooshes past as it hits, rolling or not.
+    if (this.wind.surgeStarted && this.raceStarted) whoosh(0.22, 0.9);
     this.raceClock += dt;
     updateCheckpointGlow(this.gates, this.passed, this.raceClock, this.env.darkness);
     // The cut scene before the race: its shots move the camera over the
@@ -1827,10 +1852,12 @@ export class PlayScene extends Scene {
     }
     // A gust leans on the cart a little sideways while it is rolling at
     // speed: a shove across its path that can be felt and never steers the
-    // race off the course.
+    // race off the course. On a windy day that steady lean is kept light —
+    // the stronger gusts shove the cart directly below instead.
     const gustSide = this.wind.dirX * rx + this.wind.dirZ * rz;
     const gustSpeed = smoothstep(2, 6, Math.abs(s.speed));
-    vR += gustSide * this.wind.strength * gustSpeed * GUST_PUSH * dt;
+    const lean = this.wind.windy ? this.wind.strength * GUST_LEAN_SLIP : this.wind.strength;
+    vR += gustSide * lean * gustSpeed * GUST_PUSH * dt;
     // The forward component follows the new speed; the cart then travels
     // along its own velocity, which lags the nose while it slides.
     const newF = s.speed;
@@ -1843,13 +1870,19 @@ export class PlayScene extends Scene {
     // A cart just driven into a puddle is pulled a little to one side for a
     // breath as well: the water's own drag is added across the way it is
     // travelling, and dies away on its own short clock.
+    // On a windy day a stronger gust shoves the cart a pace sideways across
+    // the grass: a nudge on where it travels that leaves its speed and
+    // heading alone — never a crash and never a stop.
+    const surge = this.raceStarted && this.wind.windy ? this.wind.surge : 0;
+    const shoveX = this.wind.dirX * surge * GUST_SHOVE_SPEED * dt;
+    const shoveZ = this.wind.dirZ * surge * GUST_SHOVE_SPEED * dt;
     s.x = clamp(
-      s.x + (this.vel.x + rx * this.puddleDrag) * dt,
+      s.x + (this.vel.x + rx * this.puddleDrag) * dt + shoveX,
       -this.layout.bounds.x,
       this.layout.bounds.x
     );
     s.z = clamp(
-      s.z + (this.vel.z + rz * this.puddleDrag) * dt,
+      s.z + (this.vel.z + rz * this.puddleDrag) * dt + shoveZ,
       -this.layout.bounds.z,
       this.layout.bounds.z
     );
@@ -1935,9 +1968,13 @@ export class PlayScene extends Scene {
 
     this.updateArcadeFeel(dt, input, s, speedDelta, vR);
     this.dust.update(dt);
+    // The Smoke Puff: while it spills, tyre smoke pours off the back of the
+    // cart, and the cloud already laid drifts and thins over the road.
+    this.updateSmoke(dt, s);
     // The trees still shaking after a knock and the leaves they threw off,
-    // drifting down on the wind onto the grass.
-    this.leaves.update(dt, this.wind);
+    // drifting down on the wind onto the grass, and on a windy day the woods
+    // about the camera swaying in the wind.
+    this.leaves.update(dt, this.wind, this.game.camera.position);
     // The puddles pool or drain with the weather and mirror the sky above
     // them, and the splash's droplets fly out across the pond and fall back
     // as the foam rings grow out and fade.
@@ -1948,6 +1985,12 @@ export class PlayScene extends Scene {
     // and the ones already on the ground fade away.
     this.emitSkids(input, s);
     this.skids.update(dt);
+    // The snow ruts: under snow the wheels press their tracks into the ground
+    // wherever the cart drives, and the ruts behind it fade slowly away.
+    if (this.snowTracks) {
+      this.emitSnowTracks(s);
+      this.snowTracks.update(dt);
+    }
     // The style meter: a slide fills it, and a halt or a hit empties it. A
     // full meter pays its bonus into the score the race carries.
     this.updateStyle(dt, s, vR);
@@ -2000,6 +2043,12 @@ export class PlayScene extends Scene {
     // The rivals drive after the player, so their rubber-banding reads where
     // the player is now. A time attack has no rivals to drive.
     if (this.opponents) {
+      // A stronger gust on a windy day shoves every rival a pace sideways
+      // across the grass, the same nudge the player's own cart takes.
+      if (this.raceStarted) this.opponents.gust(dt, this.wind);
+      // A rival driving into the Smoke Puff's cloud backs off the throttle
+      // for a breath and slows as if gently hit, never stopping.
+      this.opponents.smoke(dt, this.smoke);
       const passes = this.opponents.update(dt, s, this.raceStarted, this.raceTime);
       // A clean pass: the player drawing level with a rival from behind and
       // pulling ahead of them without touching banks a style bonus into the
@@ -2324,6 +2373,8 @@ export class PlayScene extends Scene {
     this.hopY = 0;
     this.hopVy = 0;
     this.itemBannerTimer = 0;
+    this.smokeTimer = 0;
+    this.smokeAcc = 0;
     this.refreshItemHud();
     // Arcade feel resets with the cart.
     this.vel.x = 0;
@@ -2354,6 +2405,8 @@ export class PlayScene extends Scene {
     this.airY = this.groundY;
     this.prevGroundY = this.groundY;
     this.dust.reset();
+    // The last race's smoke thins away with the dust.
+    this.smoke.reset();
     // The trees settle back as they were and the leaves of the last race go
     // with the dust.
     this.leaves.reset();
@@ -2366,6 +2419,8 @@ export class PlayScene extends Scene {
     // The tyre marks of the last race go with the cart, so a fresh race lays
     // its own tracks from nothing.
     this.skids.reset();
+    // A fresh dusting of snow goes back over the ruts of the last race too.
+    if (this.snowTracks) this.snowTracks.reset();
     // The geese are back on their grazing spots, settled on the grass, and
     // the sheep are back in the field beside the path.
     this.geese.reset();
@@ -2886,9 +2941,10 @@ export class PlayScene extends Scene {
   }
 
   /// The wildlife guide's sightings, read as the race goes: driving close to
-  /// a duck on its pond, a goose, a sheep, a butterfly, a buzzard overhead or
-  /// a tree the birds roost in ticks that creature off for this course on the
-  /// device. Only the cart's place is read, so the race drives as it did.
+  /// a duck on its pond, a goose, a sheep, a butterfly, a buzzard overhead, a
+  /// tree the birds roost in, a rabbit in the rough, a heron at a pond bank
+  /// or a pheasant in the grass ticks that creature off for this course on
+  /// the device. Only the cart's place is read, so the race drives as it did.
   trackWildlife(dt, s) {
     if (!this.raceStarted || this.spotted.length >= WILDLIFE_COUNT) return;
     this.sightTimer -= dt;
@@ -2922,6 +2978,15 @@ export class PlayScene extends Scene {
     }
     if (id === 'birds') {
       return this.birds.trees.some((tree) => squaredGap(tree.x, tree.z, x, z) < reach2);
+    }
+    if (id === 'rabbits') {
+      return this.animals.rabbits.some((rabbit) => squaredGap(rabbit.x, rabbit.z, x, z) < reach2);
+    }
+    if (id === 'herons') {
+      return this.animals.herons.some((heron) => squaredGap(heron.x, heron.z, x, z) < reach2);
+    }
+    if (id === 'pheasants') {
+      return this.animals.pheasants.some((pheasant) => squaredGap(pheasant.x, pheasant.z, x, z) < reach2);
     }
     return false;
   }
@@ -3053,6 +3118,23 @@ export class PlayScene extends Scene {
       const x = s.x + rx * SKID_TRACK * side - fx * SKID_REAR;
       const z = s.z + rz * SKID_TRACK * side - fz * SKID_REAR;
       this.skids.track(side < 0 ? 0 : 1, x, z, this.layout, laying);
+    }
+  }
+
+  /// Presses the snow tracks: under a snowy sky both rear wheels leave a rut
+  /// wherever the cart rolls over the ground, following the slope of the
+  /// course and turning with every turn. A cart in the air leaves none, and
+  /// one standing still leaves none either.
+  emitSnowTracks(s) {
+    const laying = !this.airborne && Math.abs(s.speed) >= SNOW_TRACK_SPEED;
+    const fx = Math.sin(s.heading);
+    const fz = Math.cos(s.heading);
+    const rx = fz;
+    const rz = -fx;
+    for (const side of [-1, 1]) {
+      const x = s.x + rx * SKID_TRACK * side - fx * SKID_REAR;
+      const z = s.z + rz * SKID_TRACK * side - fz * SKID_REAR;
+      this.snowTracks.track(side < 0 ? 0 : 1, x, z, this.layout, laying);
     }
   }
 
@@ -4184,11 +4266,65 @@ export class PlayScene extends Scene {
         whoosh(0.22, 0.7);
         haptic('jolt');
         break;
+      case 'smoke':
+        // A thick cloud of white tyre smoke spills from the back of the cart
+        // and rolls over the road behind it; a rival driving into it backs
+        // off the throttle for a breath and slows as if gently hit, never
+        // stopping. With no rivals out on the course the puff is simply
+        // spent for nothing, the cloud spilling as it does in any series.
+        this.startSmoke();
+        whoosh(0.2, 0.65);
+        haptic('jolt');
+        break;
       default:
         break;
     }
     this.item = null;
     this.refreshItemHud();
+  }
+
+  /// The Smoke Puff: a thick cloud of white tyre smoke spills from the back of
+  /// the cart and rolls over the road behind it, thinning and fading on its
+  /// own over a few seconds.
+  startSmoke() {
+    this.smokeTimer = SMOKE_TIME;
+    this.smokeAcc = 0;
+    // The first thick belch out of the back of the cart, there at once.
+    for (let i = 0; i < SMOKE_BURST; i++) this.spillSmoke(this.state);
+  }
+
+  /// While the puff spills, tyre smoke pours off the back of the cart; the
+  /// cloud already laid drifts, thins and fades over the road behind it.
+  updateSmoke(dt, s) {
+    if (this.smokeTimer > 0) {
+      this.smokeTimer = Math.max(0, this.smokeTimer - dt);
+      this.smokeAcc += dt * SMOKE_RATE;
+      while (this.smokeAcc >= 1) {
+        this.smokeAcc -= 1;
+        this.spillSmoke(s);
+      }
+    }
+    this.smoke.update(dt);
+  }
+
+  /// One puff of smoke off the back of the cart, low over the road, left
+  /// rolling slowly behind it as the cart drives on.
+  spillSmoke(s) {
+    const fx = Math.sin(s.heading);
+    const fz = Math.cos(s.heading);
+    const rx = fz;
+    const rz = -fx;
+    const side = (Math.random() - 0.5) * 1.5;
+    const x = s.x - fx * 1.2 + rx * side;
+    const z = s.z - fz * 1.2 + rz * side;
+    const y = this.layout.heightAt(x, z) + 0.3 + Math.random() * 0.5;
+    this.smoke.puff(
+      x,
+      y,
+      z,
+      this.vel.x * 0.15 - fx * 0.7 + (Math.random() - 0.5) * 1.0,
+      this.vel.z * 0.15 - fz * 0.7 + (Math.random() - 0.5) * 1.0
+    );
   }
 
   /// The magnet, while it lasts, drags loose batteries towards the cart. One

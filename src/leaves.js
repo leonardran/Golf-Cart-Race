@@ -9,7 +9,9 @@
 // Every loose leaf is one instance of a single quad, in the autumn greens and
 // golds the wind blows across the fairway (src/wind.js), and the trees are the
 // course's own instanced trunks and crowns, shaken in their places each frame
-// and set back exactly as they were once they settle, without allocating.
+// and set back exactly as they were once they settle, without allocating. On
+// a windy day the same trunks and crowns sway in the hard wind around the
+// camera, bending downwind and swinging further in a stronger gust.
 
 import * as THREE from 'three';
 import { LEAF_COLORS } from './wind.js';
@@ -31,6 +33,7 @@ const REST_MIN = 4; // s a leaf lies on the grass
 const REST_MAX = 8;
 const FADE_TIME = 0.9; // s a leaf shrinks away at the end of its rest
 const PI2 = Math.PI * 2;
+const SWAY_RADIUS = 70; // m from the camera: trees further off than this stay still in the wind
 
 // Where each tree's trunk and its two crowns ride over the tree's own ground,
 // as src/course/course.js builds them, and how far its crown reaches for the
@@ -52,6 +55,13 @@ export class TreeLeaves {
     this.time = 0;
     this.frame = 0;
     this.shaking = new Set();
+    // The trees the wind is swaying on a windy day, and the woods' meshes,
+    // listed once so the sway marks them for upload without allocating.
+    this.swaying = new Set();
+    this.poseMeshes = [
+      this.woods.roundTrunk, this.woods.roundCanopy, this.woods.roundTop,
+      this.woods.pineTrunk, this.woods.pineCanopy, this.woods.pineTip
+    ];
 
     // The loose leaves: one instanced quad each, in the autumn greens and
     // golds, waiting out of sight until a tree is struck.
@@ -232,15 +242,109 @@ export class TreeLeaves {
     this.poseTree(index, tiltX, tiltZ, swayX, swayY, swayZ, wobbleX, wobbleY);
   }
 
-  /// One frame: the trees still shuddering keep shaking, and every loose
-  /// leaf flutters down, drifts with the wind, lies where it falls and fades
-  /// away like the dust. `wind` is the race's wind (see src/wind.js).
-  update(dt, wind) {
+  /// One tree bending and swaying in the hard wind of a windy day: the trunk
+  /// leans downwind a touch and the crown is carried along the wind and swings
+  /// about it, each tree's own phase keeping the woods from swaying in step.
+  /// The surge of a stronger gust bends it further.
+  swayTree(index, wind) {
+    const tree = this.trees[index];
+    if (!tree) return;
+    const pine = index >= this.roundCount;
+    const lifts = pine ? PINE_LIFTS : ROUND_LIFTS;
+    const woods = this.woods;
+    const trunk = pine ? woods.pineTrunk : woods.roundTrunk;
+    const canopy = pine ? woods.pineCanopy : woods.roundCanopy;
+    const tip = pine ? woods.pineTip : woods.roundTop;
+    const at = pine ? index - this.roundCount : index;
+    const t = this.time;
+    const strength = Math.min(1.6, Math.max(0, wind.strength));
+    const surge = wind.surge ?? 0;
+    const dirX = wind.dirX;
+    const dirZ = wind.dirZ;
+    const s = tree.s;
+    const phase = tree.phase;
+    const beat = Math.sin(t * (1.35 + (index % 7) * 0.09) + phase);
+    const cross = Math.cos(t * (0.9 + (index % 5) * 0.07) + phase * 1.6);
+    // The crown leans downwind and swings about the lean, with a little
+    // waver across the wind; a stronger gust bends it further still.
+    const lean = (0.14 + 0.12 * surge) * strength * s;
+    const swing = (0.2 + 0.18 * surge) * strength * s;
+    const along = lean + swing * beat;
+    const across = swing * 0.35 * cross;
+    const swayX = dirX * along - dirZ * across;
+    const swayZ = dirZ * along + dirX * across;
+    const tilt = (0.018 + 0.014 * surge) * strength * beat;
+    const tiltX = dirZ * tilt;
+    const tiltZ = -dirX * tilt;
+    const wobbleX = Math.sin(t * 2.1 + phase) * (0.02 + 0.025 * surge) * strength;
+    const wobbleY = cross * (0.025 + 0.02 * surge) * strength;
+
+    const pose = this.pose;
+    pose.position.set(tree.x, tree.y + lifts[0], tree.z);
+    pose.rotation.set(tiltX, tree.r, tiltZ);
+    pose.scale.setScalar(s);
+    pose.updateMatrix();
+    trunk.setMatrixAt(at, pose.matrix);
+
+    // The crown, and the top above it, ride the bend further the higher they sit.
+    for (let k = 1; k < 3; k++) {
+      const reach = k === 1 ? 1 : 1.35;
+      pose.position.set(
+        tree.x + swayX * reach,
+        tree.y + lifts[k] + Math.abs(beat) * 0.02 * strength * s * k,
+        tree.z + swayZ * reach
+      );
+      pose.rotation.set(wobbleX * reach, tree.r + wobbleY * reach, wobbleX * reach * 0.8);
+      pose.scale.setScalar(s);
+      pose.updateMatrix();
+      (k === 1 ? canopy : tip).setMatrixAt(at, pose.matrix);
+    }
+  }
+
+  /// Every tree near the camera sways in the wind on a windy day: the ones
+  /// that drop out of range, or that are shuddering from a knock, are set
+  /// back as the course built them and left to the knock's own shake.
+  swayTrees(wind, eye) {
+    const trees = this.trees;
+    const near2 = SWAY_RADIUS * SWAY_RADIUS;
+    for (let i = 0; i < trees.length; i++) {
+      const tree = trees[i];
+      const near = !eye || (tree.x - eye.x) * (tree.x - eye.x)
+        + (tree.z - eye.z) * (tree.z - eye.z) <= near2;
+      if (near && !this.shaking.has(i)) {
+        this.swayTree(i, wind);
+        this.swaying.add(i);
+      } else if (this.swaying.has(i)) {
+        this.swaying.delete(i);
+        if (!this.shaking.has(i)) this.poseTree(i, 0, 0, 0, 0, 0, 0, 0);
+      }
+    }
+    if (this.swaying.size > 0) {
+      for (const mesh of this.poseMeshes) mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /// Sets every tree the wind was swaying back as the course built it.
+  restSway() {
+    for (const index of [...this.swaying]) {
+      if (!this.shaking.has(index)) this.poseTree(index, 0, 0, 0, 0, 0, 0, 0);
+    }
+    this.swaying.clear();
+  }
+
+  /// One frame: the trees still shuddering keep shaking, the woods sway in a
+  /// windy day's wind, and every loose leaf flutters down, drifts with the
+  /// wind, lies where it falls and fades away like the dust. `wind` is the
+  /// race's wind (see src/wind.js) and `eye` where the camera is, so only the
+  /// trees in sight are swayed.
+  update(dt, wind, eye = null) {
     this.time += dt;
     this.frame++;
     if (this.shaking.size > 0) {
       for (const index of [...this.shaking]) this.shakeTree(index, dt);
     }
+    if (wind && wind.windy) this.swayTrees(wind, eye);
+    else if (this.swaying.size > 0) this.restSway();
 
     const dirX = wind ? wind.dirX : 0;
     const dirZ = wind ? wind.dirZ : 0;
@@ -311,6 +415,7 @@ export class TreeLeaves {
   reset() {
     for (const index of [...this.shaking]) this.poseTree(index, 0, 0, 0, 0, 0, 0, 0);
     this.shaking.clear();
+    this.restSway();
     for (const tree of this.trees) {
       tree.shake = 0;
       tree.hitTimer = 0;

@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { createGolfCart, CART_WHEEL_RADIUS } from './models/golfCart.js';
 import { createMonkey } from './models/monkey.js';
 import { CHECKPOINT_COUNT } from './course/checkpoints.js';
+import { GUST_SHOVE_SPEED } from './wind.js';
 import {
   CART_RADIUS,
   CART_SPACE,
@@ -183,6 +184,12 @@ const HIT_CRASH_KEEP = 0.4; // share of its speed a rival takes a hard hit keeps
 const FROST_STEAM_ICED = 8; // steam puffs a second off an iced cart
 const FROST_STEAM_THAW = 18; // steam puffs a second as the frost wears off
 
+// A Smoke Puff drifting over the road: a rival that drives into the cloud
+// backs off the throttle for a breath and slows as if gently hit, never
+// stopping. The smoke catches it once, then leaves it be for SMOKE_BREATH
+// while the cloud passes over it.
+const SMOKE_BREATH = 1.1; // s a rival is spared a second dose of the same cloud
+
 // Reading the route: the samples either side of a racer's last one that its
 // place is searched in, and how close two racers have to be to be level.
 const PROJECT_WINDOW = 10;
@@ -327,6 +334,8 @@ export class Rivals {
       frostTimer: 0,
       thawTimer: 0,
       steamAcc: 0,
+      // How long it keeps its breath after driving into a Smoke Puff's cloud.
+      smokeTimer: 0,
       // The rivals keep all four wheels down, so the roll stays flat: it is
       // kept for the replay line and the pose that read it.
       tip: 0,
@@ -351,6 +360,7 @@ export class Rivals {
       racer.frostTimer = 0;
       racer.thawTimer = 0;
       racer.steamAcc = 0;
+      racer.smokeTimer = 0;
       if (racer.frost) racer.frost.setGlow(0);
       racer.tip = 0;
       racer.index = 0;
@@ -414,6 +424,39 @@ export class Rivals {
       if (racer.frostTimer >= seconds) continue;
       racer.frostTimer = seconds;
       racer.thawTimer = 0;
+    }
+  }
+
+  /// A stronger gust of wind on a windy day shoves every rival a pace
+  /// sideways across the grass — the same nudge the player's own cart takes:
+  /// it moves the cart across its line while leaving its speed alone, and the
+  /// rival's own steering brings it back onto the route. Never a crash and
+  /// never a stop.
+  gust(dt, wind) {
+    if (!wind || !(wind.surge > 0)) return;
+    const step = GUST_SHOVE_SPEED * wind.surge * dt;
+    const dx = wind.dirX * step;
+    const dz = wind.dirZ * step;
+    const bx = this.layout.bounds.x;
+    const bz = this.layout.bounds.z;
+    for (const racer of this.racers) {
+      racer.x = clamp(racer.x + dx, -bx, bx);
+      racer.z = clamp(racer.z + dz, -bz, bz);
+    }
+  }
+
+  /// A Smoke Puff drifting over the road: any rival that drives into its
+  /// cloud backs off the throttle for a breath and slows as if gently hit,
+  /// never stopping. `cloud` answers whether a spot (x, z) lies in thick
+  /// smoke. A rival already catching its breath from the cloud, or held by a
+  /// Chill Cone's frost, is left to it.
+  smoke(dt, cloud) {
+    for (const racer of this.racers) {
+      if (racer.smokeTimer > 0) racer.smokeTimer = Math.max(0, racer.smokeTimer - dt);
+      if (racer.smokeTimer > 0 || racer.frostTimer > 0) continue;
+      if (!cloud.inside(racer.x, racer.z)) continue;
+      this.hit(racer, 0);
+      racer.smokeTimer = SMOKE_BREATH;
     }
   }
 

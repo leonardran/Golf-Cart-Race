@@ -1,8 +1,9 @@
 // The wildlife guide: the creatures that live round each course — the ducks
-// on the ponds, the geese on the fairways, the sheep in their field, the
-// butterflies over the fringes, the buzzard wheeling overhead and the birds
-// roosting in the trees — with the ones the player has driven close to ticked
-// off, course by course, on the device.
+// and herons at the ponds, the geese and pheasants in the grass, the sheep in
+// their field, the rabbits in the rough, the butterflies over the fringes,
+// the buzzard wheeling overhead and the birds roosting in the trees — with
+// the ones the player has driven close to ticked off, course by course, on
+// the device.
 //
 // A sighting is the race's own: the guide only reads what has been noted
 // (see src/scenes/PlayScene.js). Guarded the way src/records.js guards its
@@ -19,7 +20,10 @@ export const WILDLIFE = [
   { id: 'sheep', name: 'Sheep', reach: 10 },
   { id: 'butterflies', name: 'Butterflies', reach: 9 },
   { id: 'buzzard', name: 'Buzzard', reach: 25 },
-  { id: 'birds', name: 'Birds', reach: 12 }
+  { id: 'birds', name: 'Birds', reach: 12 },
+  { id: 'rabbits', name: 'Rabbits', reach: 10 },
+  { id: 'herons', name: 'Herons', reach: 18 },
+  { id: 'pheasants', name: 'Pheasants', reach: 12 }
 ];
 
 export const WILDLIFE_COUNT = WILDLIFE.length;

@@ -1,16 +1,19 @@
 // Weather and time of day: a race runs at morning, noon, sunset or night, and
-// under a clear, overcast, light-rain, snowing or foggy sky. The sun's colour
+// under a clear, overcast, light-rain, snowing, foggy or windy sky. The sun's colour
 // and angle, the sky gradient with the sun's own glow in it, the sun's disc
 // and its halo, the clouds, the fog, the course lamps that glow after dark,
 // the checkpoint gates, the cart's headlights and the rain streaks, the snow
 // flakes and the drifting sea mist themselves all read from these two
 // settings.
 //
-// Neither is the player's to set: the weather and the time of day are rolled
-// at random for every race. The start screen rolls them as it comes up and
-// shows the sky the race will be run under, and the race built from that
-// screen runs under the roll it showed; a race started straight from the last
-// board — Race again, the next cup race — rolls its own.
+// The weather and the time of day are rolled at random for every race. The
+// start screen rolls them as it comes up and shows the sky the race will be
+// run under, and the race built from that screen runs under the roll it
+// showed; a race started straight from the last board — Race again, the next
+// cup race — rolls its own. The one exception is the free drive: its sky is
+// the player's to pick beside the Free drive choice on the start screen,
+// stepped through a weather and a time of day at a time, and the free drive
+// runs under the one picked (see setRaceWeather).
 //
 // The rain streaks, the snow flakes, the lamp glow, the sun's disc and halo,
 // and the cloud puffs are small canvases and geometry drawn at startup;
@@ -27,7 +30,7 @@ import { material } from './models/parts.js';
 import { HEADLIGHT_POSITIONS, TAIL_LIGHT_POSITIONS } from './models/golfCart.js';
 
 const TIME_ORDER = ['morning', 'noon', 'sunset', 'night'];
-const WEATHER_ORDER = ['clear', 'overcast', 'rain', 'snow', 'fog'];
+const WEATHER_ORDER = ['clear', 'overcast', 'rain', 'snow', 'fog', 'windy'];
 
 const TIME_LABELS = {
   morning: 'Morning',
@@ -35,18 +38,27 @@ const TIME_LABELS = {
   sunset: 'Sunset',
   night: 'Night'
 };
-const WEATHER_LABELS = { clear: 'Clear', overcast: 'Overcast', rain: 'Rain', snow: 'Snow', fog: 'Fog' };
+const WEATHER_LABELS = { clear: 'Clear', overcast: 'Overcast', rain: 'Rain', snow: 'Snow', fog: 'Fog', windy: 'Windy' };
 
 // The icon each weather is shown with on the start screen: the clear day
 // under the sun and the clear night under the moon, the rest under their
-// clouds.
+// clouds, and the windy day under its wind.
 const WEATHER_ICONS = {
   clear: 'sun',
   overcast: 'cloud',
   rain: 'cloud-rain',
   snow: 'cloud-snow',
-  fog: 'cloud-fog'
+  fog: 'cloud-fog',
+  windy: 'wind'
 };
+
+// The skies a free drive can be given from the start screen: the six
+// weathers and the four times of day, stepped through beside the Free drive
+// choice and named with their own words.
+export const WEATHER_CHOICES = WEATHER_ORDER;
+export const TIME_CHOICES = TIME_ORDER;
+export const WEATHER_NAMES = WEATHER_LABELS;
+export const TIME_NAMES = TIME_LABELS;
 
 // The colours the overlay weathers pull the sky, fog and sun towards.
 const GREY = new THREE.Color('#a8adb3');
@@ -293,6 +305,12 @@ function applyOverlay(settings, weather) {
     settings.darkness = Math.max(settings.darkness, 0.62);
     settings.skyGlow *= 0.1;
     settings.sunVisibility *= 0.08;
+  } else if (weather === 'windy') {
+    // A windy day: the sky stays as bright as the time of day makes it, with
+    // the sun out as on a clear day; only the wind gets up, blowing in long
+    // strong gusts that the race's own wind (src/wind.js) turns into a shove
+    // on the carts. Nothing about the grip or the driving changes.
+    settings.wind *= 5;
   }
 }
 
@@ -406,12 +424,13 @@ function flakeTexture() {
 }
 
 // The weather and the time of day of the race: rolled at random for every
-// race, and shared by every scene's environment — the start screen shows
-// the roll it made, the race runs under it, and the replay plays back under
-// the sky the race ran in. Nobody sets them.
+// race — or picked beside the Free drive choice for a free drive — and shared
+// by every scene's environment: the start screen shows the roll it made or
+// the sky picked, the race runs under it, and the replay plays back under the
+// sky the race ran in.
 let raceWeather = null;
-// Whether that roll is the one the coming race runs under: the start screen
-// has just rolled it and shown it.
+// Whether the weather held is the one the coming race runs under: the start
+// screen has just rolled it or set the picked sky and shown it.
 let pending = false;
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -419,11 +438,49 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 /// Rolls a new weather and time of day for the race about to run — every
 /// race has a sky of its own — and returns them. The start screen calls
 /// this as it comes up, so the race it starts runs under the sky the screen
-/// showed and the player cannot set it.
+/// showed.
 export function rollRaceWeather() {
   raceWeather = { time: pick(TIME_ORDER), weather: pick(WEATHER_ORDER) };
   pending = true;
   return raceWeather;
+}
+
+/// Names the sky the coming free drive runs under, as the roll the race
+/// takes as it starts: the weather and the time of day picked beside the Free
+/// drive choice on the start screen. Every other series keeps its own roll.
+export function setRaceWeather(weather, time) {
+  if (!WEATHER_ORDER.includes(weather) || !TIME_ORDER.includes(time)) return raceWeather;
+  raceWeather = { time, weather };
+  pending = true;
+  return raceWeather;
+}
+
+// The sky last picked for a free drive, kept on the device like the rest of
+// the start screen's choices. A store that refuses simply starts at a clear
+// noon again.
+const FREE_SKY_KEY = 'golf-cart-race:free-sky';
+
+/// The sky picked for the last free drive, or a clear noon on a first go, as
+/// it is kept on the device.
+export function loadFreeSky() {
+  try {
+    const raw = window.localStorage.getItem(FREE_SKY_KEY);
+    if (raw) {
+      const [weather, time] = String(raw).split('|');
+      if (WEATHER_ORDER.includes(weather) && TIME_ORDER.includes(time)) return { weather, time };
+    }
+  } catch {
+    // No store: a clear noon is the sky a free drive starts on.
+  }
+  return { weather: 'clear', time: 'noon' };
+}
+
+export function saveFreeSky(weather, time) {
+  try {
+    window.localStorage.setItem(FREE_SKY_KEY, `${weather}|${time}`);
+  } catch {
+    // The pick simply is not remembered next time.
+  }
 }
 
 /// The weather and the time of day the race starting now runs under: the
@@ -1045,10 +1102,10 @@ export class Environment {
     // warm at sunset and dim after dark, and thicken as the weather closes in.
     this.cloudMaterial.color.copy(s.skyHorizon).lerp(WHITE, 0.2 + 0.5 * (1 - s.darkness));
     if (flash > 0.002) this.cloudMaterial.color.lerp(WHITE, flash * 0.6);
-    this.cloudMaterial.opacity = this.weatherName === 'clear' ? 0.58 : 0.94;
+    this.cloudMaterial.opacity = this.weatherName === 'clear' || this.weatherName === 'windy' ? 0.58 : 0.94;
 
     // The stars come out with the dark, and a cloudy night hides them.
-    const starry = this.weatherName === 'clear' ? 1 : 0.12;
+    const starry = this.weatherName === 'clear' || this.weatherName === 'windy' ? 1 : 0.12;
     this.starMaterial.opacity = Math.max(0, Math.min(1, s.darkness * 1.15 - 0.1)) * starry;
 
     const glow = s.darkness;

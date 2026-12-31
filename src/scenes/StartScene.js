@@ -15,7 +15,7 @@ import { createMonkey } from '../models/monkey.js';
 import { skinById, loadSkinId, saveSkinId } from '../models/skins.js';
 import { monkeyById, loadMonkeyId, saveMonkeyId } from '../models/monkeys.js';
 import { ownedLiveryIds } from '../models/liveries.js';
-import { rollRaceWeather, weatherInfo } from '../environment.js';
+import { rollRaceWeather, weatherInfo, setRaceWeather, loadFreeSky, saveFreeSky, WEATHER_CHOICES, TIME_CHOICES } from '../environment.js';
 import { CartPicker } from '../cartPicker.js';
 import { MonkeyPicker } from '../monkeyPicker.js';
 import { CoursePicker } from '../coursePicker.js';
@@ -51,6 +51,7 @@ import { DIFFICULTY_LEVELS, DIFFICULTY_ORDER, getDifficulty, setDifficulty } fro
 import { createStartScenery } from '../startScenery.js';
 import { PlayScene } from './PlayScene.js';
 import { PitchScene } from './PitchScene.js';
+import { SafariScene } from './SafariScene.js';
 
 // The menu's own ink: the start screen is a bright day in the game's palette,
 // so the menu is the same paper and ink in either system appearance.
@@ -100,6 +101,12 @@ export class StartScene extends Scene {
     // every course in turn — and the laps every race runs.
     this.series = loadCup().mode;
     this.laps = loadLaps();
+    // The sky a free drive runs under, picked beside the Free drive choice
+    // and kept on the device, ready for the weather line to show and for the
+    // free drive to take at the green light.
+    const freeSky = loadFreeSky();
+    this.skyWeather = freeSky.weather;
+    this.skyTime = freeSky.time;
     this.started = false;
     // Where Continue has walked to in the setup's choices: 0 for the cart,
     // the first, and -1 while the start screen's own face is showing.
@@ -116,9 +123,10 @@ export class StartScene extends Scene {
 
     registerIcons(
       [
-        'play', 'chevron-right', 'x', 'volume-2', 'volume-x', 'radio', 'shopping-bag', 'trophy', 'flag',
+        'play', 'chevron-left', 'chevron-right', 'x', 'volume-2', 'volume-x', 'radio', 'shopping-bag', 'trophy', 'flag',
         'clipboard-list', 'book-marked',
-        'sun', 'moon', 'cloud', 'cloud-rain', 'cloud-snow', 'cloud-fog', 'user', 'graduation-cap'
+        'sun', 'moon', 'cloud', 'cloud-rain', 'cloud-snow', 'cloud-fog', 'wind', 'user', 'graduation-cap',
+        'binoculars'
       ],
       document.documentElement,
       INK
@@ -243,9 +251,10 @@ export class StartScene extends Scene {
     this.head.appendChild(this.nameRow);
     this.refreshName();
 
-    // The weather and the time of day the race will run under, rolled at
-    // random for this race and shown here — the player cannot set it (see
-    // src/environment.js). The race started from this screen runs under it.
+    // The weather and the time of day the race will run under, shown here:
+    // the sky picked beside the Free drive choice for a free drive, and rolled
+    // at random for this race for every other series (see src/environment.js).
+    // The race started from this screen runs under it.
     this.weatherRow = document.createElement('div');
     this.weatherRow.className = 'start-weather';
     this.weatherIcon = document.createElement('span');
@@ -360,6 +369,16 @@ export class StartScene extends Scene {
       style: { position: 'static' }
     });
     this.tutorialButton.classList.add('start-tutorial');
+    // The wildlife safari: the ranger jeep and a pair of binoculars out on
+    // the picked course, spotting the creatures that live round it.
+    this.safariButton = addButton({
+      icon: 'binoculars',
+      label: 'Wildlife safari',
+      onPress: () => this.startSafari(),
+      parent: this.actions,
+      style: { position: 'static' }
+    });
+    this.safariButton.classList.add('start-safari');
 
     // A first-time driver is told plainly that Continue starts the short
     // tutorial before the race, so the guided run is never a surprise.
@@ -370,7 +389,7 @@ export class StartScene extends Scene {
         ? (firstRun ? 'Tap to continue · your first run starts with a short tutorial' : 'Tap to continue')
         : (firstRun
           ? 'Enter to continue · First run? A short tutorial starts first · U tutorial'
-          : 'Enter to continue · C cart · M driver · N course · L level · G ghost · S series · H shop · T cabinet · J challenges · R records · K mute · U tutorial'),
+          : 'Enter to continue · C cart · M driver · N course · L level · G ghost · S series · H shop · T cabinet · J challenges · R records · K mute · U tutorial · B safari'),
       { position: 'static' },
       this.dock
     ).classList.add('start-hint');
@@ -451,6 +470,18 @@ export class StartScene extends Scene {
     this.started = true;
     haptic('tick');
     this.game.start(PlayScene, { tutorial: true });
+  }
+
+  /// Starts the wildlife safari on the picked course: the ranger jeep, a pair
+  /// of binoculars and the creatures that live round the course to spot.
+  startSafari() {
+    if (this.started || this.openScreenNow() || this.shop.isOpen || this.cabinet.isOpen
+        || this.challengeBoard.isOpen || this.ledger.isOpen || this.hall.isOpen
+        || this.scorebook.isOpen || this.bigNumbers.isOpen || this.wildlife.isOpen
+        || this.garage.isOpen) return;
+    this.started = true;
+    haptic('tick');
+    this.game.start(SafariScene);
   }
 
   /// Shows one step of the setup with every other screen hidden, so only
@@ -555,9 +586,12 @@ export class StartScene extends Scene {
     this.seriesScreen = new SeriesPicker({
       onPick: (mode) => this.chooseSeries(mode),
       onLaps: (laps) => this.chooseLaps(laps),
+      onWeather: (weather) => this.chooseSky(weather, this.skyTime),
+      onTime: (time) => this.chooseSky(this.skyWeather, time),
       onNext: next,
       onBack: back
     });
+    this.seriesScreen.selectSky(this.skyWeather, this.skyTime);
     // The clubhouse's shop: a bought item paints the wallet beside its
     // button at once, so the start screen never shows points already spent,
     // and a bought livery is put on the cart on the pad as it is bought.
@@ -722,15 +756,34 @@ export class StartScene extends Scene {
   /// Paints the line over the play button with what the race about to start
   /// will run: the cart picked, the course it runs on and the series, so a
   /// single glance says what a tap or Enter is about to begin.
-  /// Rolls the weather and the time of day the race will run under and
-  /// paints them on the screen: its icon and its name, so the sky the race
-  /// is held in is seen before the race is started.
+  /// Shows the sky the race will run under and paints it on the screen: its
+  /// icon and its name. A free drive runs under the sky picked beside its
+  /// choice on the series screen; every other series rolls the weather and
+  /// the time of day at random for the race about to run.
   refreshWeather() {
-    const weather = rollRaceWeather();
+    const weather = this.series === 'free'
+      ? setRaceWeather(this.skyWeather, this.skyTime)
+      : rollRaceWeather();
     const info = weatherInfo(weather);
     this.weatherText.textContent = info.label;
     this.weatherIcon.style.backgroundImage = `var(--icon-${info.icon})`;
     this.weatherRow.setAttribute('aria-label', `Race weather: ${info.label}`);
+  }
+
+  /// Picks the sky a free drive runs under — its weather or its time of day,
+  /// stepped through beside the Free drive choice — kept on the device and
+  /// shown on the start screen at once. Every other series keeps its random
+  /// roll.
+  chooseSky(weather, time) {
+    const nextWeather = WEATHER_CHOICES.includes(weather) ? weather : this.skyWeather;
+    const nextTime = TIME_CHOICES.includes(time) ? time : this.skyTime;
+    if (nextWeather === this.skyWeather && nextTime === this.skyTime) return;
+    this.skyWeather = nextWeather;
+    this.skyTime = nextTime;
+    saveFreeSky(nextWeather, nextTime);
+    this.seriesScreen.selectSky(nextWeather, nextTime);
+    if (this.series === 'free') this.refreshWeather();
+    haptic('tick');
   }
 
   refreshPicks() {
@@ -828,12 +881,16 @@ export class StartScene extends Scene {
         : mode === 'free' ? 'free'
           : mode === 'drift' ? 'drift'
             : mode === 'pitch' ? 'pitch' : 'single';
+    const wasFree = this.series === 'free';
     if (next !== this.series) {
       this.series = next;
       setCupMode(next);
       haptic('tick');
     }
     this.seriesScreen.select(this.series);
+    // A free drive runs under the sky picked beside its card, and every
+    // other series rolls its own: the sky shown changes over with the pick.
+    if (this.series === 'free' || wasFree) this.refreshWeather();
     this.paintWorld();
     this.refreshRecords();
   }
@@ -1015,6 +1072,10 @@ export class StartScene extends Scene {
           return;
         }
         if (event.code === 'Enter' || event.code === 'Space') {
+          // A sky stepper button the keyboard has tabbed to takes the press
+          // itself: Enter or Space steps the weather or the time of day.
+          const focused = document.activeElement;
+          if (focused && focused.matches && focused.matches('.sky-btn:focus-visible')) return;
           event.preventDefault();
           if (!event.repeat) this.nextStep();
           return;
@@ -1050,6 +1111,11 @@ export class StartScene extends Scene {
       if (event.code === 'KeyU') {
         event.preventDefault();
         if (!event.repeat) this.startTutorial();
+        return;
+      }
+      if (event.code === 'KeyB') {
+        event.preventDefault();
+        if (!event.repeat) this.startSafari();
         return;
       }
       if (event.code === 'KeyH') {

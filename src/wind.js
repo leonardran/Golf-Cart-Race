@@ -8,6 +8,13 @@
 // gusts and a gust rises and passes over a few seconds. Its base strength
 // comes from the environment (see src/environment.js) and is kept well apart
 // from the race itself: the clock, the controls and the rules never see it.
+//
+// On a windy day the wind blows hard all race — the flags stream straight out
+// downwind instead of swinging on their poles, the leaves and dust whip across
+// the fairways and the woods sway — and now and then a stronger gust scuds
+// through. Its surge is what the cart and the rivals feel as a sideways shove
+// (see src/scenes/PlayScene.js and src/rivals.js): a nudge across the grass,
+// never a crash and never a stop.
 
 import * as THREE from 'three';
 import { updateGateWind } from './course/checkpoints.js';
@@ -22,6 +29,16 @@ const GUST_PEAK = 1.3; // what a full gust adds on top of that share
 const GUST_MAX = 1.6; // the strongest a gust blows
 const GUST_TRIGGER = 0.5; // the swell a gust has to reach to whoosh past the cart
 const GROUND_SLOTS = 26; // frames between ground samples, staggered across particles
+
+// The stronger gusts of a windy day: they rise and pass on every few seconds,
+// and their surge is what shoves the carts and whips the leaves hardest.
+const WINDY_FIRST_GUST = 1.8; // s into the race before the first stronger gust
+const WINDY_GUST_TIME = 1.5; // s one stronger gust blows for
+const WINDY_GUST_GAP_MIN = 3.4; // s of lull between the stronger gusts
+const WINDY_GUST_GAP_MAX = 6.6;
+const WINDY_LEAF_BOOST = 1.4; // how much faster leaves and dust whip on a windy day
+const WINDY_FLAG_FLUTTER = 0.12; // rad the streaming flags flap about the wind's angle
+export const GUST_SHOVE_SPEED = 1.15; // m/s a stronger windy gust shoves a cart sideways at its peak
 
 // The autumn greens and golds a leaf is painted in, for the leaves the wind
 // blows across the fairway and the leaves knocked out of a tree (in
@@ -124,7 +141,14 @@ export function createWind(root, layout, options = {}) {
     strength: 0,
     dirX: 1,
     dirZ: 0,
-    gustStarted: false
+    gustStarted: false,
+    // The weather Windy, and the surge of its stronger gusts: 0 on every
+    // other weather, so nothing of the windy day touches them.
+    windy: false,
+    surge: 0,
+    surgeStarted: false,
+    surgeTimer: WINDY_FIRST_GUST,
+    surgeAge: -1
   };
 
   /// Puts a particle down somewhere in the field around the camera and
@@ -176,6 +200,38 @@ export function createWind(root, layout, options = {}) {
     wind.gustStarted = gust >= GUST_TRIGGER && wind.wasGust !== true;
     wind.wasGust = gust >= GUST_TRIGGER;
 
+    // On a windy day a stronger gust scuds through now and then: it rises
+    // over a moment, blows for a breath and passes, leaving a lull of a few
+    // seconds before the next. The surge is read by the race to shove the
+    // carts a pace sideways and by the woods to sway harder.
+    const windy = Boolean(env && env.weatherName === 'windy');
+    wind.windy = windy;
+    wind.surgeStarted = false;
+    if (windy) {
+      if (wind.surgeAge >= 0) {
+        wind.surgeAge += dt;
+        const k = wind.surgeAge / WINDY_GUST_TIME;
+        if (k >= 1) {
+          wind.surgeAge = -1;
+          wind.surge = 0;
+          wind.surgeTimer = WINDY_GUST_GAP_MIN + Math.random() * (WINDY_GUST_GAP_MAX - WINDY_GUST_GAP_MIN);
+        } else {
+          wind.surge = Math.pow(Math.sin(Math.PI * k), 1.25);
+        }
+      } else {
+        wind.surgeTimer -= dt;
+        if (wind.surgeTimer <= 0) {
+          wind.surgeAge = 0;
+          wind.surge = 0;
+          wind.surgeStarted = true;
+        }
+      }
+    } else {
+      wind.surge = 0;
+      wind.surgeAge = -1;
+      wind.surgeTimer = WINDY_FIRST_GUST;
+    }
+
     // The wind's direction wanders slowly across the course, so it blows
     // across the fairway one way for a while and then swings round.
     const angle = 0.8 + 0.75 * Math.sin(t * 0.019 + 0.3);
@@ -192,8 +248,10 @@ export function createWind(root, layout, options = {}) {
 
     // The leaves sweep across the fairway, tumbling as they go and riding
     // the gusts: at a calm morning they only stir, and at full strength they
-    // race across the course.
-    const leafSpeed = 1.2 + wind.strength * LEAF_SPEED;
+    // race across the course. On a windy day they whip across faster still,
+    // hardest of all in the surge of a stronger gust.
+    const whip = windy ? WINDY_LEAF_BOOST + wind.surge * 0.8 : 1;
+    const leafSpeed = (1.2 + wind.strength * LEAF_SPEED) * whip;
     const leafVisible = wind.strength > 0.08;
     leafMesh.visible = leafVisible;
     leafMaterial.opacity = Math.min(1, wind.strength * 1.5);
@@ -223,10 +281,10 @@ export function createWind(root, layout, options = {}) {
 
     // The dust drifts low over the fairway in the same wind, slower and
     // thicker in a gust, and fades out of the calm air.
-    const dustSpeed = 0.6 + wind.strength * DUST_SPEED;
+    const dustSpeed = (0.6 + wind.strength * DUST_SPEED) * whip;
     const dustVisible = wind.strength > 0.12;
     dustPoints.visible = dustVisible;
-    dustMaterial.opacity = Math.min(0.5, Math.max(0, wind.strength * 0.42 - 0.03));
+    dustMaterial.opacity = Math.min(windy ? 0.64 : 0.5, Math.max(0, wind.strength * (windy ? 0.5 : 0.42) - 0.03));
     if (dustVisible) {
       for (let i = 0; i < DUST_COUNT; i++) {
         const mote = dust[i];
@@ -246,8 +304,17 @@ export function createWind(root, layout, options = {}) {
     }
 
     // The flags on the greens and the club's flag on the clubhouse rock
-    // round their poles, a gust swinging them further out and back.
+    // round their poles, a gust swinging them further out and back. On a
+    // windy day they stream straight out downwind and flap there instead.
+    const streamYaw = Math.atan2(-wind.dirZ, wind.dirX);
     for (const flag of flags) {
+      if (windy) {
+        const flap = Math.sin(t * (8.5 + wind.surge * 4) + flag.phase * 3.1)
+          * WINDY_FLAG_FLUTTER * (0.6 + wind.strength * 0.4);
+        flag.node.rotation.y = streamYaw + flap * flag.bias;
+        flag.node.rotation.z = Math.sin(t * 11 + flag.phase) * 0.04 * wind.strength * flag.bias;
+        continue;
+      }
       const sway = Math.sin(t * 2.2 + flag.phase) * 0.6
         + Math.sin(t * 3.9 + flag.phase * 1.7) * 0.4;
       flag.node.rotation.y = (0.1 + wind.strength * 0.28) * sway * flag.bias;
@@ -255,8 +322,9 @@ export function createWind(root, layout, options = {}) {
         * Math.sin(t * 5.1 + flag.phase) * flag.bias;
     }
 
-    // The checkpoint banners rock and twist on their poles.
-    if (gates) updateGateWind(gates, wind.strength, t);
+    // The checkpoint banners rock and twist on their poles, harder in the
+    // surge of a windy day's stronger gust.
+    if (gates) updateGateWind(gates, Math.min(GUST_MAX, wind.strength + wind.surge * 0.3), t);
   };
 
   return wind;
